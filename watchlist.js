@@ -1,6 +1,6 @@
 /* An ordered queue plus a private watched-title library, stored in the shared account save. */
 (() => {
-  const SAVE='bubbletasks_plain_v1',VIEW='bubbletasks_watchlist_view_v1';
+  const SAVE='bubbletasks_plain_v1',VIEW='bubbletasks_watchlist_view_v1',SECTION='bubbletasks_watchlist_section_v1';
   const read=()=>{try{return JSON.parse(localStorage.getItem(SAVE))||{};}catch{return {};}};
   const key=s=>String(s).trim().toLocaleLowerCase(),text=(s,max=500)=>typeof s==='string'?s.slice(0,max):'';
   const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -14,7 +14,7 @@
     const queued=new Set(),queue=(Array.isArray(value?.queue)?value.queue:[]).filter(e=>e&&typeof e.id==='string'&&!queued.has(e.id)&&queued.add(e.id)&&titles.some(t=>t.id===e.titleId)).map(e=>({id:e.id,titleId:e.titleId,seasons:text(e.seasons,100),notes:text(e.notes,5000),rewatch:e.rewatch===true,shelved:e.shelved===true,shelfNote:text(e.shelfNote,5000)}));
     return {version:1,titles:titles.filter(t=>t.viewings.length||queue.some(e=>e.titleId===t.id)),queue};
   };
-  let data=normalize(read().watchlist),active=false,view,board,taskForm,status,editor,history,section='queue',search='',editorSignature=()=>'',originalSignature='',dragged=null;
+  let data=normalize(read().watchlist),active=false,view,board,taskForm,status,editor,history,section=['queue','shelved','watched'].includes(sessionStorage.getItem(SECTION))?sessionStorage.getItem(SECTION):'queue',search='',editorSignature=()=>'',originalSignature='',dragged=null;
   const previousSet=Storage.prototype.setItem;
   Storage.prototype.setItem=function(k,v){if(this===localStorage&&k===SAVE){const save=JSON.parse(v);save.watchlist=data;v=JSON.stringify(save);}return previousSet.call(this,k,v);};
   const el=(tag,cls,content)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(content!==undefined)n.textContent=content;return n;};
@@ -30,8 +30,8 @@
   function save(next){const before=data;data=normalize(next);try{localStorage.setItem(SAVE,JSON.stringify({...read(),watchlist:data}));return true;}catch{data=before;if(status)status.textContent='Could not save this change. Free some browser storage and try again.';return false;}}
   window.BubbleTasksWatchlist={
     isActive:()=>active,
-    show(){active=true;view.hidden=false;board.hidden=true;taskForm.hidden=true;localStorage.setItem(VIEW,'true');render();},
-    hide(){if(!active)return true;if(editor.open||history.open)return false;active=false;view.hidden=true;board.hidden=false;taskForm.hidden=false;localStorage.setItem(VIEW,'false');return true;}
+    show(){active=true;view.hidden=false;board.hidden=true;taskForm.hidden=true;sessionStorage.setItem(VIEW,'true');render();},
+    hide(){if(!active)return true;if(editor.open||history.open)return false;active=false;view.hidden=true;board.hidden=false;taskForm.hidden=false;sessionStorage.setItem(VIEW,'false');return true;}
   };
   window.addEventListener('bubbletasks-backup-import',event=>{if(event.detail?.watchlist!==undefined){data=normalize(event.detail.watchlist);if(active)render();}});
   function closeEditor(){if(editorSignature()!==originalSignature&&!confirm('Discard these unsaved changes?'))return;editor.close();}
@@ -112,7 +112,7 @@
   }
   function move(id,targetId,after=false){if(id===targetId)return;const moving=data.queue.find(e=>e.id===id);if(!moving)return;const queue=data.queue.filter(e=>e.id!==id),index=queue.findIndex(e=>e.id===targetId);if(index<0)return;queue.splice(index+(after?1:0),0,moving);if(save({...data,queue})){render();const row=[...view.querySelectorAll('[data-queue-id]')].find(n=>n.dataset.queueId===id);row?.querySelector('.watch-drag')?.focus({preventScroll:true});status.textContent=find(moving.titleId).name+' moved to position '+(data.queue.filter(e=>!e.shelved).findIndex(e=>e.id===id)+1)+'.';}}
   function render(){
-    if(!active)return;view.replaceChildren();const top=el('header','watch-top'),heading=el('div');heading.append(el('h2','','Watchlist'),el('p','','Your next watch, with a little memory of the last one.'));top.append(heading,button('+ Add title',()=>addOrEdit(),'watch-primary'));view.append(top);
+    if(!active)return;sessionStorage.setItem(SECTION,section);view.replaceChildren();const top=el('header','watch-top'),heading=el('div');heading.append(el('h2','','Watchlist'),el('p','','Your next watch, with a little memory of the last one.'));top.append(heading,button('+ Add title',()=>addOrEdit(),'watch-primary'));view.append(top);
     const tabs=el('div','watch-tabs');for(const [key,label]of [['queue','Up Next'],['shelved','Shelved'],['watched','Watched']]){const b=button(label,()=>{section=key;render();});b.setAttribute('aria-pressed',String(key===section));tabs.append(b);}view.append(tabs);status=el('p','watch-status');status.setAttribute('role','status');view.append(status);
     if(section==='queue')renderQueue();else if(section==='shelved')renderShelved();else renderLibrary();
   }
@@ -141,3 +141,4 @@
     editor=el('dialog','watch-dialog');editor.setAttribute('aria-label','Watchlist editor');editor.addEventListener('cancel',e=>{e.preventDefault();closeEditor();});history=el('dialog','watch-dialog');history.setAttribute('aria-label','Viewing history');history.addEventListener('cancel',e=>{e.preventDefault();closeHistory();});document.body.append(editor,history);
   });
 })();
+

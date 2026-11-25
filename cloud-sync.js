@@ -13,10 +13,8 @@
   const write = (key, value) => rawSet.call(localStorage, key, JSON.stringify(value));
   const stable = (v) => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
     ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
-  const snapshot = () => {
-    const local = read(SAVE) || {};
-    return Object.fromEntries(FIELDS.map(k => [k, local[k] ?? (k==='customCategoryLabel'?'':['agenda','storyDetails','googleEventCategories','dailyTracker','bubblemarks','detailsChecklists','watchlist','personalFeatures','calendarEventExtras'].includes(k) ? {} : [])]));
-  };
+  const snapshotOf = local => Object.fromEntries(FIELDS.map(k => [k, local[k] ?? (k==='customCategoryLabel'?'':['agenda','storyDetails','googleEventCategories','dailyTracker','bubblemarks','detailsChecklists','watchlist','personalFeatures','calendarEventExtras'].includes(k) ? {} : [])]));
+  const snapshot = () => snapshotOf(read(SAVE)||{});
   const valid = (data) => data && typeof data === 'object' && !Array.isArray(data)
     && ['tasks','archived','bored','completions'].every(k => Array.isArray(data[k]))
     && data.agenda && typeof data.agenda === 'object' && !Array.isArray(data.agenda)
@@ -287,10 +285,14 @@
     window.addEventListener('offline',()=>{if(session)setMessage('Offline · changes saved on this device');});
     window.addEventListener('storage',(event)=>{
       if(event.key===SESSION){location.reload();}
-      else if(event.key===SAVE&&event.newValue!==event.oldValue){location.reload();}
+      else if(event.key===SAVE&&event.newValue!==event.oldValue){
+        try{const old=JSON.parse(event.oldValue)||{},next=JSON.parse(event.newValue)||{};if(stable(snapshotOf(old))===stable(snapshotOf(next))&&stable(old._workspace)===stable(next._workspace))return;}catch{}
+        location.reload();
+      }
     });
   });
 })();
+
 
 
 

@@ -22,7 +22,7 @@
     return result;
   };
   const read=()=>{try{return JSON.parse(localStorage.getItem(SAVE))||{};}catch{return {};}};
-  let data=normalize(read().detailsChecklists),active=false,view,board,taskForm,status,menu,editor,historyDialog,midnightTimer,editorDirty=()=>false,selected=localStorage.getItem(TAB)||'opening';
+  let data=normalize(read().detailsChecklists),active=false,view,board,taskForm,status,menu,editor,historyDialog,midnightTimer,editorDirty=()=>false,selected=sessionStorage.getItem(TAB)||'opening';
   if(!TABS.includes(selected))selected='opening';
   let reordering=false;
   const drafts={opening:'',closing:'',other:''},previousSet=Storage.prototype.setItem;
@@ -33,8 +33,8 @@
   function save(next){const before=data;data=normalize(next);if(data.logs[today()])reconcile(data,today());try{localStorage.setItem(SAVE,JSON.stringify({...read(),detailsChecklists:data}));return true;}catch{data=before;if(status)status.textContent='Could not save this change. Free some browser storage and try again.';return false;}}
   window.BubbleTasksDetails={
     isActive:()=>active,
-    show(){active=true;localStorage.setItem(VIEW,'true');view.hidden=false;board.hidden=true;taskForm.hidden=true;render();armMidnight();},
-    hide(){if(!active)return true;if(Object.values(drafts).some(s=>s.trim())&&!confirm('Discard the checklist item you have not added yet?'))return false;for(const key of LISTS)drafts[key]='';active=false;view.hidden=true;board.hidden=false;taskForm.hidden=false;localStorage.setItem(VIEW,'false');return true;}
+    show(){active=true;sessionStorage.setItem(VIEW,'true');view.hidden=false;board.hidden=true;taskForm.hidden=true;render();armMidnight();},
+    hide(){if(!active)return true;if(Object.values(drafts).some(s=>s.trim())&&!confirm('Discard the checklist item you have not added yet?'))return false;for(const key of LISTS)drafts[key]='';active=false;view.hidden=true;board.hidden=false;taskForm.hidden=false;sessionStorage.setItem(VIEW,'false');return true;}
   };
   function armMidnight(){clearTimeout(midnightTimer);const next=new Date();next.setHours(24,0,0,30);midnightTimer=setTimeout(()=>{if(active)render();armMidnight();},Math.max(50,+next-Date.now()));}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(active)render();armMidnight();}});
@@ -154,7 +154,7 @@
     if(!active)return;const hadFocus=document.activeElement?.id==='detailsNewItem',selection=hadFocus?document.activeElement.selectionStart:null;
     view.replaceChildren();const heading=el('header','details-top'),titles=el('div');titles.append(el('h2','','Details'),el('p','','Your shift, one check at a time.'));const headerActions=el('div','details-header-actions');if(LISTS.includes(selected))headerActions.append(reorderToggle());headerActions.append(button('History',()=>{historyDay=data.logs[today()]?today():Object.keys(data.logs).sort().at(-1)||today();historyList=LISTS.includes(selected)?selected:'opening';renderHistory();historyDialog.showModal();}),button('Weekly cleaning',()=>{menuDay=new Date().getDay();renderMenu();menu.showModal();},'details-primary'));heading.append(titles,headerActions);view.append(heading);const daily=el('section','details-daily-note'),dailyHeading=el('div','details-section-heading');dailyHeading.append(el('h3','','Daily Note · '+new Date().toLocaleDateString([],{month:'short',day:'numeric'})),button(data.logs[today()]?.note?'Edit daily note':'Add daily note',()=>dailyNoteEditor(today())));daily.append(dailyHeading,el('p','details-work-body',data.logs[today()]?.note||'Add a note about this shift.'));view.append(daily);
     const tabs=el('div','details-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Details checklists');
-    for(const list of TABS){const tab=button(NAMES[list],()=>{selected=list;localStorage.setItem(TAB,list);render();});tab.id='detailsTab-'+list;tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(selected===list));tab.setAttribute('aria-controls','detailsListPanel');tab.tabIndex=selected===list?0:-1;tab.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const i=TABS.indexOf(selected);selected=e.key==='Home'?'opening':e.key==='End'?'workNotes':TABS[(i+(e.key==='ArrowLeft'?TABS.length-1:1))%TABS.length];localStorage.setItem(TAB,selected);render();view.querySelector('#detailsTab-'+selected).focus();});tabs.append(tab);}view.append(tabs);
+    for(const list of TABS){const tab=button(NAMES[list],()=>{selected=list;sessionStorage.setItem(TAB,list);render();});tab.id='detailsTab-'+list;tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(selected===list));tab.setAttribute('aria-controls','detailsListPanel');tab.tabIndex=selected===list?0:-1;tab.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const i=TABS.indexOf(selected);selected=e.key==='Home'?'opening':e.key==='End'?'workNotes':TABS[(i+(e.key==='ArrowLeft'?TABS.length-1:1))%TABS.length];sessionStorage.setItem(TAB,selected);render();view.querySelector('#detailsTab-'+selected).focus();});tabs.append(tab);}view.append(tabs);
     const panel=el('section','details-panel');panel.id='detailsListPanel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','detailsTab-'+selected);panel.append(el('h3','',NAMES[selected]));if(selected==='workNotes'){workPanel(panel);status=el('p','details-feedback');status.setAttribute('role','status');panel.append(status);view.append(panel);return;}
     panel.append(el('p','details-help',selected==='other'?'Reset removes all items from this checklist. Recorded history stays.':'Resets at local midnight · '+new Date().toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'})));
     const items=data.items.filter(e=>e.list===selected),weekly=selected==='other'?[]:data.weekly.filter(e=>e.day===new Date().getDay()&&(e.list===selected||e.list==='both'));
@@ -177,4 +177,5 @@
     editor=el('dialog','details-dialog');editor.setAttribute('aria-label','Edit checklist item');editor.addEventListener('cancel',event=>{if(editorDirty()&&!confirm('Discard these unsaved changes?'))event.preventDefault();});historyDialog=el('dialog','details-dialog details-history-dialog');historyDialog.id='detailsHistoryDialog';historyDialog.setAttribute('aria-label','Daily checklist history');document.body.append(menu,editor,historyDialog);armMidnight();
   });
 })();
+
 

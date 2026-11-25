@@ -49,7 +49,7 @@
     const dialog=document.getElementById('calendarEventDialog'), form=document.getElementById('calendarEventForm');
     const feedback=document.getElementById('calendarEventError');
     let viewing=new Date(new Date().getFullYear(),new Date().getMonth(),1), editing=null, opener=null;
-    const savedMonth=localStorage.getItem(MONTH);
+    const savedMonth=sessionStorage.getItem(MONTH);
     if(savedMonth&&validDate(savedMonth+'-01'))viewing=localDate(savedMonth+'-01');
     TYPES.forEach(([id,label])=>form.elements.eventCategory.add(new Option(label,id)));
     const persist=()=>{localStorage.setItem(SAVE,JSON.stringify({...read(),calendarEvents:events}));render();};
@@ -76,7 +76,7 @@
       board.className='board calendar';layout.textContent='Layout: calendar';
       const active=document.activeElement;
       const restore=board.contains(active)?active.dataset.calendarFocus:null;
-      board.replaceChildren();localStorage.setItem(MONTH,key(viewing).slice(0,7));
+      board.replaceChildren();sessionStorage.setItem(MONTH,key(viewing).slice(0,7));
       const headingText=viewing.toLocaleDateString(undefined,{month:'long',year:'numeric'});
       const toolbar=node('div','calendar-toolbar');
       const heading=node('h2','calendar-heading',headingText);heading.id='calendarMonthHeading';heading.setAttribute('aria-live','polite');toolbar.appendChild(heading);
@@ -166,6 +166,7 @@
     render();
   });
 })();
+
 
 
 

@@ -62,7 +62,7 @@
     const cancel=button('Cancel',()=>closeEditor()), save=node('button','notes-primary','Save note');save.type='submit';
     actions.append(remove,cancel,save);form.append(editorHeading,field('Title',title),field('Note',body),tagLabel,tags,tagWrap,completion,help,feedback,actions);
     dialog.append(form);document.body.append(dialog);
-    let showing=localStorage.getItem(VIEW)==='true', editing=null, draftTags=[], initial='', opener=null, suggestion='';
+    let showing=sessionStorage.getItem(VIEW)==='true', editing=null, draftTags=[], initial='', opener=null, suggestion='';
     const signature=()=>JSON.stringify([title.value,body.value,draftTags,tagInput.value]);
     const catalogue=()=>{
       const map=new Map();
@@ -72,7 +72,7 @@
       return [...map.values()].sort((a,b)=>b.count-a.count||b.used.localeCompare(a.used)||a.tag.localeCompare(b.tag));
     };
     function setView(on) {
-      showing=on;localStorage.setItem(VIEW,String(on));applyView();if(on)render();
+      showing=on;sessionStorage.setItem(VIEW,String(on));applyView();if(on)render();
     }
     function applyView() {
       if(!showing&&(window.BubbleTasksBookmarks?.isActive()||window.BubbleTasksSchedule?.isActive()||window.BubbleTasksDetails?.isActive()||window.BubbleTasksWatchlist?.isActive()))return;
@@ -187,6 +187,7 @@
     applyView();render();
   });
 })();
+
 
 
 

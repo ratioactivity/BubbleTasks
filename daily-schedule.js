@@ -19,8 +19,8 @@
   function canLeave(){return !draft?.input.value.trim()||confirm('Discard this unsaved schedule item?');}
   window.BubbleTasksSchedule={
     isActive:()=>active,
-    show(){active=true;localStorage.setItem(VIEW,'true');view.hidden=false;board.hidden=true;taskForm.hidden=true;render();announce();},
-    hide(){if(!active)return true;if(!canLeave())return false;draft=null;active=false;view.hidden=true;board.hidden=false;taskForm.hidden=false;localStorage.setItem(VIEW,'false');announce();return true;},
+    show(){active=true;sessionStorage.setItem(VIEW,'true');view.hidden=false;board.hidden=true;taskForm.hidden=true;render();announce();},
+    hide(){if(!active)return true;if(!canLeave())return false;draft=null;active=false;view.hidden=true;board.hidden=false;taskForm.hidden=false;sessionStorage.setItem(VIEW,'false');announce();return true;},
     getGoogleRange(){if(!active)return null;const start=new Date(selected+'T00:00:00'),end=new Date(selected+'T00:00:00');end.setDate(end.getDate()+1);return {start:start.toISOString(),end:end.toISOString(),key:'schedule:'+selected};}
   };
   window.addEventListener('bubbletasks-backup-import',event=>{if(event.detail?.dailySchedule!==undefined){entries=normalize(event.detail.dailySchedule);if(active&&!draft&&!editor?.open)render();}});
@@ -120,3 +120,4 @@
     refreshEvents();packing=new ResizeObserver(paintPositions);packing.observe(timeline);
   }
 })();
+

@@ -1,5 +1,6 @@
 window.addEventListener('DOMContentLoaded', () => {
   const STORAGE_KEY = 'bubbletasks_plain_v1';
+  const TASK_VIEW='bubbletasks_task_view_v1';
   const WEATHER_LOCATION_LABEL = 'Springfield, MO 65810';
   const WEATHER_LAT = 37.1375;
   const WEATHER_LON = -93.2982;
@@ -138,7 +139,12 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('cancelStoryStatus').addEventListener('click', () => statusDialog.close());
   statusDialog.addEventListener('close', () => statusOpener?.isConnected && statusOpener.focus());
 
-  const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const save = () => {
+    const raw=localStorage.getItem(STORAGE_KEY),shared=raw?JSON.parse(raw):{};
+    // Keep legacy defaults in the shared document, but never publish this tab's navigation.
+    const payload={...state,layout:shared.layout||'columns',activeTab:shared.activeTab||'Work',boardVisibleByCategory:shared.boardVisibleByCategory||{},weatherSummary:shared.weatherSummary??state.weatherSummary};
+    const value=JSON.stringify(payload);if(value!==raw)localStorage.setItem(STORAGE_KEY,value);
+  };
   const normalizeCategoryKey = (categoryKey) => {
     if (categoryKey === 'Other') return '3D';
     if (categoryKey === 'School' || categoryKey === 'X') return 'Writing';
@@ -152,6 +158,10 @@ window.addEventListener('DOMContentLoaded', () => {
       state.tasks = (state.tasks || []).map((task) => ({ ...task, category: normalizeCategoryKey(task.category) }));
       state.archived = (state.archived || []).map((task) => ({ ...task, category: normalizeCategoryKey(task.category) }));
     }
+    let taskView;try{taskView=JSON.parse(sessionStorage.getItem(TASK_VIEW))||{};}catch{taskView={};}
+    if(['columns','tabs','day'].includes(taskView.layout))state.layout=taskView.layout;
+    if(typeof taskView.activeTab==='string')state.activeTab=taskView.activeTab;
+    if(taskView.boardVisibleByCategory&&typeof taskView.boardVisibleByCategory==='object'&&!Array.isArray(taskView.boardVisibleByCategory))state.boardVisibleByCategory=taskView.boardVisibleByCategory;
     state.customCategoryLabel=typeof state.customCategoryLabel==='string'?state.customCategoryLabel.trim().slice(0,60):'';
     state.storyDetails = normalizeStoryDetails(state.storyDetails);
     state.tasks = (state.tasks || []).map(normalizeTask);
@@ -366,6 +376,7 @@ window.addEventListener('DOMContentLoaded', () => {
   };
 
   const renderBoard = () => {
+    sessionStorage.setItem(TASK_VIEW,JSON.stringify({layout:state.layout,activeTab:state.activeTab,boardVisibleByCategory:state.boardVisibleByCategory}));
     const grouped = Object.fromEntries(categories.map((c) => [c.key, []]));
     sortedTasks(state.tasks).forEach((t) => grouped[projectCategory(t.category)].push(t));
     const shownCategories=visibleCategories();
@@ -930,6 +941,7 @@ window.addEventListener('DOMContentLoaded', () => {
   renderAll();
   console.log('✅ script validated');
 });
+
 
 
 

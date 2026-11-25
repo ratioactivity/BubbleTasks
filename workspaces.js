@@ -6,12 +6,14 @@
   const write=(key,value)=>set.call(localStorage,key,JSON.stringify(value));
   const LEGACY=['bubblemarks.bookmarks.v1','bubblemarks.categories.v1','bubblemarks.preferences.v1'];
   const VIEWS=['bubbletasks_notes_view_v1','bubbletasks_day_view_v1','bubbletasks_schedule_view_v1','bubbletasks_details_view_v1','bubbletasks_watchlist_view_v1'];
+  const NAV=['bubbletasks_active_page_v1','bubbletasks_task_view_v1','bubbletasks_watchlist_section_v1'];
+  const resetNavigation=()=>NAV.forEach(key=>sessionStorage.removeItem(key));
   let state=read(MODE),blocked=false;
   const stamp=save=>({...save,_workspace:{mode:state.mode,id:state.id||null}});
   const checklistDefinitions=value=>({version:2,items:(Array.isArray(value?.items)?value.items:[]).map(e=>({id:e.id,title:e.title,list:e.list,done:false,doneOn:''})),weekly:(Array.isArray(value?.weekly)?value.weekly:[]).map(e=>({id:e.id,title:e.title,day:e.day,list:e.list,openingDoneOn:'',closingDoneOn:''})),logs:{}});
   const empty=()=>({tasks:[],archived:[],bored:[],completions:[],agenda:{dateKey:new Date().toLocaleDateString('en-CA'),items:[],previousDayItems:[]},storyDetails:{},calendarEvents:[],googleEventCategories:{},googleEventImports:[],notes:[],dailyTracker:{},dailySchedule:[],detailsChecklists:{},watchlist:{},bubblemarks:{},layout:'columns',activeTab:'Work',migratedV2Tasks:true});
-  function views(){return Object.fromEntries(VIEWS.map(k=>[k,localStorage.getItem(k)]));}
-  function setViews(saved,guest=false){for(const key of VIEWS){const value=guest?(key==='bubbletasks_details_view_v1'?'true':'false'):saved?.[key];if(value===null||value===undefined)remove.call(localStorage,key);else set.call(localStorage,key,value);} }
+  function views(){return Object.fromEntries(VIEWS.map(k=>[k,sessionStorage.getItem(k)]));}
+  function setViews(saved,guest=false){for(const key of VIEWS){const value=guest?(key==='bubbletasks_details_view_v1'?'true':'false'):saved?.[key];if(value===null||value===undefined)sessionStorage.removeItem(key);else sessionStorage.setItem(key,value);} }
   function archiveAccount(id,save){
     const meaningful=['tasks','archived','notes','calendarEvents','dailySchedule'].some(k=>save[k]?.length)||Object.keys(save.dailyTracker?.days||{}).length||save.watchlist?.titles?.length||save.bubblemarks&&Object.keys(save.bubblemarks).length||LEGACY.some(k=>localStorage.getItem(k));
     if(id||meaningful)write(id?ACCOUNT+id:UNOWNED,{save,views:views(),legacy:Object.fromEntries(LEGACY.map(k=>[k,localStorage.getItem(k)]))});
@@ -27,8 +29,8 @@
     return result;
   }
   function atomic(action,extra=[]){
-    const keys=[SAVE,SESSION,MODE,GUEST,UNOWNED,...VIEWS,...LEGACY,...extra],before=new Map(keys.map(k=>[k,localStorage.getItem(k)])),prior=state;
-    try{return action();}catch(error){state=prior;for(const key of keys)remove.call(localStorage,key);for(const[key,value]of before)if(value!==null)set.call(localStorage,key,value);throw error;}
+    const keys=[SAVE,SESSION,MODE,GUEST,UNOWNED,...LEGACY,...extra],viewBefore=new Map([...VIEWS,...NAV].map(k=>[k,sessionStorage.getItem(k)])),before=new Map(keys.map(k=>[k,localStorage.getItem(k)])),prior=state;
+    try{return action();}catch(error){state=prior;for(const[key,value]of viewBefore){if(value===null)sessionStorage.removeItem(key);else sessionStorage.setItem(key,value);}for(const key of keys)remove.call(localStorage,key);for(const[key,value]of before)if(value!==null)set.call(localStorage,key,value);throw error;}
   }
   function switchGuest(){
     const current=read(SAVE)||{},from=state?.mode==='account'?state.id:null;
@@ -37,7 +39,7 @@
     const definitions=checklistDefinitions(current.detailsChecklists);guest.detailsChecklists=sharedDefinitions(definitions,read(GUEST)?.detailsChecklists,read(GUEST)?._checklistSource);guest._checklistSource=definitions;
     // Personal-only modules are unavailable in a guest workspace.
     guest.dailyTracker={};guest.bubblemarks={};
-    write(GUEST,{...guest,_workspace:{mode:'guest',id:null}});remove.call(localStorage,SESSION);state={mode:'guest'};write(MODE,state);write(SAVE,stamp(guest));setViews(null,true);
+    write(GUEST,{...guest,_workspace:{mode:'guest',id:null}});remove.call(localStorage,SESSION);state={mode:'guest'};write(MODE,state);write(SAVE,stamp(guest));resetNavigation();setViews(null,true);
     for(const key of LEGACY)remove.call(localStorage,key);
   }
   function restoreAccount(id){
@@ -46,7 +48,7 @@
     if(state?.mode==='guest')write(GUEST,current);else if(state?.mode==='account')archiveAccount(state.id,current);
     const archived=read(ACCOUNT+id),destination=archived;
     const saved=destination?.save||{...empty(),detailsChecklists:checklistDefinitions(current.detailsChecklists)};
-    state={mode:'account',id};write(MODE,state);write(SAVE,stamp(saved));setViews(destination?.views);
+    state={mode:'account',id};write(MODE,state);write(SAVE,stamp(saved));resetNavigation();setViews(destination?.views);
     for(const key of LEGACY){const canonical=saved.bubblemarks?.[key],value=canonical===undefined?destination?.legacy?.[key]:JSON.stringify(canonical);if(value===null||value===undefined)remove.call(localStorage,key);else set.call(localStorage,key,value);}
     return true;
   }
@@ -72,3 +74,4 @@
   window.addEventListener('DOMContentLoaded',()=>{if(state.mode==='guest'){const banner=document.createElement('p');banner.className='workspace-banner';banner.textContent='Guest workspace · Changes stay on this device. Sign in for your personal pages and account data.';document.querySelector('.title-row')?.after(banner);}});
   document.documentElement.classList.toggle('guest-workspace',blocked||state.mode==='guest');
 })();
+

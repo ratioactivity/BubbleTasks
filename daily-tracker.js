@@ -22,7 +22,7 @@
   window.addEventListener('DOMContentLoaded',()=>{
     const board=document.getElementById('boardContainer'),notes=document.getElementById('notesView'),layout=document.getElementById('layoutToggleButton'),notesButton=document.getElementById('notesToggleButton');
     const taskForm=document.querySelector('.task-form'),view=el('section','daily-view');view.id='dailyTrackerView';view.setAttribute('aria-label','Day dashboard');board.after(view);
-    let showing=(!window.BubbleTasksPersonal||window.BubbleTasksPersonal.isEnabled())&&localStorage.getItem(VIEW)==='true', selected=sessionStorage.getItem(DATE);
+    let showing=(!window.BubbleTasksPersonal||window.BubbleTasksPersonal.isEnabled())&&sessionStorage.getItem(VIEW)==='true', selected=sessionStorage.getItem(DATE);
     if(!M.validDate(selected))selected=M.dateKey(new Date());
     if(showing&&notesButton?.getAttribute('aria-pressed')==='true')notesButton.click();
     let symptomLibraryOpen=false,symptomLibrarySearch='',activityLibraryOpen=false,activityLibrarySearch='';
@@ -40,9 +40,9 @@
     function enter(){
       if(window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())return;
       if(notes&&!notes.hidden)notesButton.click();
-      showing=true;localStorage.setItem(VIEW,'true');apply();render();
+      showing=true;sessionStorage.setItem(VIEW,'true');apply();render();
     }
-    function leave(){if(!confirmLeave())return false;showing=false;localStorage.setItem(VIEW,'false');dirtyForms.clear();apply();return true;}
+    function leave(){if(!confirmLeave())return false;showing=false;sessionStorage.setItem(VIEW,'false');dirtyForms.clear();apply();return true;}
     function apply(){
       view.hidden=!showing;dayButton.setAttribute('aria-pressed',String(showing));
       if(showing){board.hidden=true;taskForm.hidden=true;if(notes)notes.hidden=true;if(layout.textContent!=='Layout: day')layout.textContent='Layout: day';}
@@ -412,6 +412,7 @@
     apply();render();
   });
 })();
+
 
 
 
