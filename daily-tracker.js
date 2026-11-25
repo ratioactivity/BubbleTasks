@@ -367,9 +367,10 @@
         d[type].forEach(e=>{const row=el('div','day-interest');row.append(btn(e.name+(type==='focus'?' · '+[e.onMind?'On my mind':'',e.worked?'Worked on':''].filter(Boolean).join(' / '):''),()=>focusEntry(type,e),'day-entry'));if(e.note)row.append(el('p','',e.note));box.append(row);});grid.append(box);
       }
       for(const type of ['meals','learned']){const box=widget(type==='meals'?'Meals':'What did you learn today?');box.append(btn('+ Add entry',()=>noteEntry(type)));d[type].forEach(e=>box.append(btn(clock(e.time)+' · '+(e.label?e.label+' · ':'')+e.text,()=>noteEntry(type,e),'day-entry')));grid.append(box);}
-      const noteBox=widget('Anything else?');const note=el('textarea');note.rows=5;note.maxLength=10000;note.value=d.notes;
+      const inventoryBox=window.BubbleTasksInventory.widget({get:()=>tracker.inventory,save:change=>save((day,t)=>change(t.inventory)),selected,openDialog,render});grid.append(inventoryBox);
+      const noteBox=widget('Anything else?');noteBox.classList.add('day-wide-notes');const note=el('textarea');note.rows=5;note.maxLength=10000;note.value=d.notes;
       const nf=formFor(noteBox,form=>save(day=>day.notes=note.value,form));nf.form.append(field('Daily notes',note),nf.submit);grid.append(noteBox);
-      const widgetOrder=["Song of the Day","Mood","Pain","Sleep","Reproductive Health","Symptoms","Meals","What did you do today?","What are you watching?","What did you learn today?","Hyperfixations","Anything else?"];
+      const widgetOrder=["Song of the Day","Mood","Pain","Sleep","Reproductive Health","Symptoms","Meals","What did you do today?","What are you watching?","What did you learn today?","Hyperfixations","Inventory","Anything else?"];
       [...grid.children].sort((a,b)=>widgetOrder.indexOf(a.querySelector('h3').textContent)-widgetOrder.indexOf(b.querySelector('h3').textContent)).forEach(card=>grid.append(card));
       const summary=el('details','day-summary'),summaryTitle=el('summary','','Daily Summary'),content=summaryContent(d);summary.append(summaryTitle,content,btn('Download summary',()=>download(M.summary(selected,current(),tracker,stamp),'bubbletasks-'+selected+'.txt','text/plain')));view.append(summary);
       const sync=widget('Notion Uploads','Uploads update the same page for this date. Your token stays in the backend.');

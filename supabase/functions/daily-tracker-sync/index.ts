@@ -32,10 +32,22 @@
     for(const type of ['meals','learned'])d[type]=(Array.isArray(v[type])?v[type]:[]).slice(0,100).filter(e=>e&&text(e.id,100)&&text(e.text,4000)&&iso(e.time)).map(e=>({id:text(e.id,100),time:iso(e.time),text:text(e.text,4000),...(type==='meals'?{label:text(e.label,30)}:{})}));
     d.notes=text(v.notes,10000);return d;
   }
+  const inventoryKey=(type,brand,flavor)=>JSON.stringify([type,brand.trim().toLowerCase(),flavor.trim().toLowerCase()]);
+  const optionalNumber=(v,max)=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=max?Number(v):null;
+  function inventory(value){
+    const v=value&&typeof value==='object'?value:{};
+    return {entries:(Array.isArray(v.entries)?v.entries:[]).filter(e=>e&&text(e.id,100)&&['W','N'].includes(e.type)&&iso(e.opened)&&text(e.brand,100).trim()&&text(e.flavor,100).trim()).map(e=>({id:text(e.id,100),type:e.type,opened:iso(e.opened),brand:text(e.brand,100).trim(),flavor:text(e.flavor,100).trim(),grams:optionalNumber(e.grams,100000),concentration:optionalNumber(e.concentration,100),productNote:text(e.productNote),hadBrand:e.hadBrand===true,hadFlavor:e.hadFlavor===true,remaining:optionalNumber(e.remaining,100),note:text(e.note)})),
+      catalog:(Array.isArray(v.catalog)?v.catalog:[]).filter(e=>e&&['W','N'].includes(e.type)&&text(e.brand,100).trim()&&text(e.flavor,100).trim()).map(e=>({type:e.type,brand:text(e.brand,100).trim(),flavor:text(e.flavor,100).trim(),rating:rating(e.rating),review:text(e.review),favorite:e.favorite===true,banned:e.banned===true}))};
+  }
+  function inventoryIntervals(value,type){
+    const entries=inventory(value).entries.filter(e=>e.type===type).sort((a,b)=>Date.parse(a.opened)-Date.parse(b.opened));
+    const intervals=entries.slice(1).map((e,i)=>Date.parse(e.opened)-Date.parse(entries[i].opened));
+    return {count:intervals.length,average:intervals.length?intervals.reduce((a,b)=>a+b,0)/intervals.length:null};
+  }
   function normalize(v){
     if(v!==undefined&&(!v||typeof v!=='object'||Array.isArray(v)))throw Error('Invalid daily tracker data');
     if(v?.version!==undefined&&v.version!==1)throw Error('This daily tracker version needs a newer BubbleTasks app.');
-    const result={version:1,days:{},symptoms:[],artists:[],quickActivities:Array.isArray(v?.quickActivities)?tags(v.quickActivities):null};
+    const result={version:1,days:{},symptoms:[],artists:[],inventory:inventory(v?.inventory),quickActivities:Array.isArray(v?.quickActivities)?tags(v.quickActivities):null};
     for(const [key,value] of Object.entries(v?.days||{})){if(validDate(key))result.days[key]=day(value);}
     result.symptoms=(Array.isArray(v?.symptoms)?v.symptoms:[]).slice(0,2000).filter(s=>s&&text(s.name,100)).map(s=>({name:text(s.name,100),area:AREAS.includes(s.area)?s.area:'Misc.'}));
     result.artists=(Array.isArray(v?.artists)?v.artists:[]).slice(0,2000).filter(a=>a&&text(a.name,100)).map(a=>({name:text(a.name,100),genres:tags(a.genres),genresUpdatedAt:iso(a.genresUpdatedAt)}));
@@ -75,7 +87,7 @@
     for(const e of d.learned)add('Learned',time(e.time)+' · '+e.text);
     add('Notes',d.notes);return lines.join('\n\n');
   }
-  const api={AREAS,COLORS,text,tags,dateKey,validDate,localTime,iso,rating,mean,sleepHours,moodColor,moodBand,emptyDay,day,normalize,mergeArtistLibrary,genres,summary};
+  const api={AREAS,COLORS,text,tags,dateKey,validDate,localTime,iso,rating,mean,sleepHours,moodColor,moodBand,emptyDay,day,normalize,inventory,inventoryKey,inventoryIntervals,mergeArtistLibrary,genres,summary};
   globalThis.BubbleTasksDailyModel=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })();
@@ -209,6 +221,7 @@ Deno.serve(async req=>{
   }catch(error){return reply({error:error instanceof SyntaxError?'Invalid request.':error.message||'Upload failed. Your BubbleTasks save is safe.'},error instanceof SyntaxError?400:500);}
   finally{if(locked&&db)try{await db('rpc/bubbletasks_release_notion_sync','POST',{p_user_id:userId,p_date:'1900-01-01',p_lease:lease});}catch{/* Lease expires automatically; never expose backend response details. */}}
 });
+
 
 
 

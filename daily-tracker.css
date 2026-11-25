@@ -172,3 +172,24 @@
 .day-activity-library-row { display:flex; align-items:center; gap:8px; min-width:0; }.day-activity-library-choice { flex:1; min-width:0; text-align:left; overflow-wrap:anywhere; min-height:42px; padding:8px 12px; }
 .day-activity-library-choice[aria-pressed=true] { background:#826da5; color:white; }.day-activity-quick-toggle { flex:0 0 auto; font-size:.85rem; padding:8px; min-height:42px; }.day-activity-quick-toggle[aria-pressed=true] { box-shadow:inset 0 0 0 1px #a18ab9; }
 .day-activity-library button:focus-visible,.day-activity-library summary:focus-visible { outline:2px solid #8065ad; outline-offset:3px; }
+
+
+.day-grid > .day-wide-notes { grid-column:1 / -1; }
+.day-wide-notes textarea { min-height:110px; }
+.inventory-widget { position:relative; }
+.inventory-tools { display:flex; gap:6px; margin:12px 0; }
+.inventory-tools button { min-width:40px; min-height:40px; }
+.inventory-tools button:last-child { margin-left:auto; }
+.inventory-current { display:grid; gap:6px; padding:12px 0; border-top:1px solid #a990bf66; }
+.inventory-current button { text-align:left; white-space:normal; overflow-wrap:anywhere; }
+.inventory-current small { margin:0; }
+.inventory-completion { border:1px solid #bfaacd; border-radius:12px; display:grid; gap:12px; padding:14px; min-width:0; margin:14px 0; }
+.inventory-completion legend { font-weight:bold; overflow-wrap:anywhere; max-width:100%; }
+.inventory-history-item { border-bottom:1px solid #c5afd6; padding:14px 0; overflow-wrap:anywhere; }
+.inventory-history-item p { white-space:pre-wrap; margin:6px 0; }
+.inventory-history-item button { margin:5px 6px 0 0; }
+.inventory-complete { display:grid; min-width:0; }
+.inventory-complete input,.inventory-complete textarea { width:100%; }
+.inventory-widget > .day-actions { margin-top:14px; }
+.inventory-daily { display:grid; gap:6px; border-top:1px solid #a990bf66; margin-top:8px; padding-top:12px; }
+.inventory-daily button { text-align:left; white-space:normal; overflow-wrap:anywhere; }
