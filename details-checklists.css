@@ -35,3 +35,6 @@
 @media(max-width:850px) { .details-work-columns { grid-template-columns:1fr; }.details-daily-note { padding:15px; }.details-daily-note .details-section-heading { flex-wrap:wrap; } }
 .details-header-actions > button:not(.details-primary) { color:#514c75; background:#ede4f6; border:1px solid #b8a5d4; padding:8px 12px; border-radius:14px; }
 .details-linked-note > small { display:block; color:#77688a; margin-top:10px; }
+
+
+.details-skipped { text-decoration:line-through; opacity:.65; color:#866077; }.details-skip-label { color:#866077; font-style:italic; }.details-cross-button[aria-pressed=true] { background:#ead7e5; }

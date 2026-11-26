@@ -56,6 +56,11 @@
     }
     search.addEventListener('input',render);select.addEventListener('change',()=>{category=select.value;render();});
     trigger.addEventListener('click',()=>{load();tab='All';search.value='';category=select.value='All categories';manual.hidden=true;status.textContent='';render();dialog.showModal();trigger.setAttribute('aria-expanded','true');search.focus();});
+    let outsidePress=false;
+    const outside=e=>{const r=dialog.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;};
+    dialog.addEventListener('pointerdown',e=>{outsidePress=e.target===dialog&&outside(e);});
+    dialog.addEventListener('click',e=>{if(outsidePress&&e.target===dialog&&outside(e))dialog.close();outsidePress=false;});
     dialog.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true});});
   });
 })();
+
