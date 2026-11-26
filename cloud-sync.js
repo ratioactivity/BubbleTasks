@@ -7,7 +7,7 @@
   const BACKUP_OPTION = 'bubbletasks_cloud_download_backup_v1';
   const OWNER = 'bubbletasks_cloud_owner_v1';
   const META = 'bubbletasks_cloud_meta_v1:';
-  const FIELDS = ['tasks', 'archived', 'bored', 'completions', 'agenda', 'storyDetails', 'calendarEvents', 'googleEventCategories', 'notes', 'googleEventImports', 'dailyTracker', 'bubblemarks', 'dailySchedule', 'detailsChecklists', 'watchlist', 'personalFeatures', 'calendarEventExtras', 'customCategoryLabel'];
+  const FIELDS = ['tasks', 'archived', 'bored', 'completions', 'agenda', 'storyDetails', 'calendarEvents', 'googleEventCategories', 'quickLinks', 'notes', 'googleEventImports', 'dailyTracker', 'bubblemarks', 'dailySchedule', 'detailsChecklists', 'watchlist', 'personalFeatures', 'calendarEventExtras', 'customCategoryLabel'];
   const rawSet = Storage.prototype.setItem;
   const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
   const write = (key, value) => rawSet.call(localStorage, key, JSON.stringify(value));
@@ -27,6 +27,7 @@
     && (data.watchlist === undefined || (data.watchlist && typeof data.watchlist==='object' && !Array.isArray(data.watchlist)))
     && (data.detailsChecklists === undefined || (data.detailsChecklists && typeof data.detailsChecklists==='object' && !Array.isArray(data.detailsChecklists)))
     && (data.dailySchedule === undefined || Array.isArray(data.dailySchedule))
+    && (data.quickLinks === undefined || Array.isArray(data.quickLinks))
     && (data.notes === undefined || Array.isArray(data.notes))
     && (data.calendarEvents === undefined || Array.isArray(data.calendarEvents))
     && (data.googleEventCategories === undefined || (data.googleEventCategories && typeof data.googleEventCategories==='object' && !Array.isArray(data.googleEventCategories)));
