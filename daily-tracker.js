@@ -279,6 +279,9 @@
       const nav=el('div','day-actions'),pick=input('date',selected,'Choose log date');pick.addEventListener('change',()=>navigate(pick.value));
       const move=n=>{const date=new Date(selected+'T12:00:00');date.setDate(date.getDate()+n);navigate(M.dateKey(date));};
       nav.append(btn('‹',()=>move(-1)),btn('Today',()=>navigate(M.dateKey(new Date()))),btn('›',()=>move(1)),pick);top.append(heading,nav);view.append(top,feedback);
+      const behind=window.BubbleTasksTrackerCompletion.recent(tracker.days,new Date());
+      if(behind.length){const notice=el('aside','day-catchup');notice.setAttribute('aria-label','Tracker catch-up');notice.append(el('span','','Under 50% filled out: '));for(const item of behind){const dateLabel=new Date(item.date+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric'}),link=btn(dateLabel,()=>navigate(item.date));link.title=Math.round(item.fraction*100)+'% · '+item.filled+' of '+item.total+' sections';link.setAttribute('aria-label','Fill out '+dateLabel);notice.append(link);}notice.append(el('small','','Past 7 days · 12 sections, excluding Inventory and scheduled tasks.'));view.append(notice);}
+
       const agenda=widget('Tasks & Events','Your scheduled events and due tasks.');
       const data=read();
       const due=[...(data.tasks||[]),...(data.archived||[])].filter(t=>t.dueDate===selected).sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0));
@@ -410,6 +413,7 @@
     function storyHistory(){if(window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())return;board.querySelectorAll('.story-column').forEach(card=>{if(card.querySelector('.day-story-history'))return;const name=card.dataset.story;if(!name)return;const b=btn('◷',()=>history(name),'day-story-history');b.title=b.ariaLabel='Daily work history for '+name;card.append(b);});}
     new MutationObserver(storyHistory).observe(board,{childList:true,subtree:true});storyHistory();
     window.addEventListener('beforeunload',event=>{if(dirtyForms.size||dialog.open&&dialogDirty){event.preventDefault();event.returnValue='';}});
+    let lastCalendarDate=M.dateKey(new Date());setInterval(()=>{const next=M.dateKey(new Date());if(next!==lastCalendarDate&&showing&&!dirtyForms.size&&!dialog.open){lastCalendarDate=next;render();}},30000);
     apply();render();
   });
 })();

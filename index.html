@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BubbleTasks</title>
     <link rel="icon" type="image/png" href="assets/icon128.png" />
-    <link rel="stylesheet" href="styles.css?v=custom-category-9" />
+    <link rel="stylesheet" href="styles.css?v=agenda-sync-10" />
   <link rel="stylesheet" href="notes.css?v=packed-notes-2" />
-  <link rel="stylesheet" href="daily-tracker.css?v=inventory-10" />
+  <link rel="stylesheet" href="daily-tracker.css?v=catchup-11" />
   <link rel="stylesheet" href="bubbles-background.css?v=1" />
   <link rel="stylesheet" href="calendar-work-hours.css?v=1" />
     <link rel="stylesheet" href="quick-links.css?v=1" />
@@ -48,6 +48,7 @@
           </div>
           <div class="toolbar">
             <button id="layoutToggleButton">Switch Layout</button>
+            <button id="compactSyncWarning" class="compact-sync-warning" type="button" hidden aria-live="polite"></button>
             <button id="compactToggleButton" type="button" aria-pressed="false">Compact: off</button>
             <button id="backupTasksButton">Backup Tasks</button>
             <button id="loadBackupButton">Load Backup</button>
@@ -133,7 +134,7 @@
     <script src="bubbles-background.js?v=1"></script>
     <script src="daily-tracker-model.js?v=inventory-6"></script>
     <link rel="stylesheet" href="bookmarks-view.css?v=flow-3">
-    <script src="script.js?v=tab-local-11"></script>
+    <script src="script.js?v=agenda-repeat-12"></script>
     <script src="compact-task-controls.js?v=png-task-icons-1"></script>
     <dialog id="cardTaskDialog" aria-labelledby="cardTaskHeading">
       <form id="cardTaskForm">
@@ -166,7 +167,7 @@
     </dialog>
     <script src="workspaces.js?v=quick-links-5"></script>
     <script src="personal-features.js?v=hide-activated-2"></script>
-    <script src="cloud-sync.js?v=quick-links-18"></script>
+    <script src="cloud-sync.js?v=compact-warning-19"></script>
     <script src="calendar-event-tools.js?v=1"></script>
     <script src="daily-schedule.js?v=tab-local-4"></script>
     <script src="details-checklists.js?v=checklist-qol-7"></script>
@@ -197,7 +198,8 @@
     <script src="compact-mode.js?v=1"></script>
     <script src="notes.js?v=tab-local-10"></script>
     <script src="inventory-tracker.js?v=private-hearts-2"></script>
-    <script src="daily-tracker.js?v=inventory-20"></script>
+    <script src="tracker-completion.js?v=1"></script>
+    <script src="daily-tracker.js?v=catchup-21"></script>
     <script src="quick-links.js?v=1"></script>
     <script src="page-navigation.js?v=quick-links-10"></script>
   <script src="calendar-work-hours.js?v=1"></script>

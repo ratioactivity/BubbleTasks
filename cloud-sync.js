@@ -60,6 +60,9 @@
     ui.querySelector('[data-cloud-upload]').hidden = !session?.user || (!conflict && ready);
     ui.querySelector('[data-cloud-download]').hidden = !pendingRemote;
     ui.querySelectorAll('button').forEach(b => b.disabled = running);
+    const warning=document.getElementById('compactSyncWarning');
+    if(warning){const current=!!session?.user&&ready&&!conflict&&!pendingRemote&&!dirty()&&navigator.onLine&&message.startsWith('Synced');warning.hidden=current;warning.textContent=!session?.user?'⚠ Local only · not signed in':!navigator.onLine?'⚠ Offline · sync not verified':pendingRemote&&!conflict?'⚠ New online save available':conflict?'⚠ Sync needs attention':dirty()?'⚠ Changes not synced':running?'⚠ Checking sync…':'⚠ Sync needs attention';warning.title=message;}
+
   };
   const keepRecovery = (reason, data = read(SAVE)) => {
     const key = 'bubbletasks_recovery_v1';
@@ -228,6 +231,7 @@
   }
   window.addEventListener('DOMContentLoaded', async () => {
     ui = document.getElementById('cloudSyncPanel');
+    document.getElementById('compactSyncWarning')?.addEventListener('click',()=>{if(document.documentElement.classList.contains('bubbletasks-compact'))document.getElementById('compactToggleButton').click();ui.scrollIntoView({behavior:'smooth',block:'center'});const status=ui.querySelector('[data-sync-status]');status.tabIndex=-1;status.focus({preventScroll:true});});
     authDialog = document.getElementById('cloudAuthDialog');
     if (!ui || !authDialog) return;
     const backupOption = ui.querySelector('[data-cloud-backup]');

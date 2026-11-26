@@ -206,10 +206,11 @@ window.addEventListener('DOMContentLoaded', () => {
     title: (item?.title || fallbackTitle || 'Untitled Agenda Task').trim(),
     completed: Boolean(item?.completed),
     isDefault: Boolean(item?.isDefault),
+    ...(item?.isPermanent === true ? {isPermanent:true} : {}),
   });
 
   const buildDefaultAgendaItems = () =>
-    agendaDefaults().map((title) => ({ id: crypto.randomUUID(), title, completed: false, isDefault: true }));
+    [...agendaDefaults().map((title) => ({ id: crypto.randomUUID(), title, completed: false, isDefault: true })), ...(Array.isArray(state.agenda?.items)?state.agenda.items:[]).filter(item=>item?.isPermanent&&!item.isDefault).map(item=>({...normalizeAgendaItem(item),completed:false}))];
 
   const ensureAgendaForToday = () => {
     if(window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())return;
@@ -531,6 +532,7 @@ window.addEventListener('DOMContentLoaded', () => {
         <input id="agendaAddInput" type="text" placeholder="Add agenda task" />
         <button id="agendaAddButton" type="button">Add</button>
       </div>
+      <label class="agenda-repeat-option"><input id="agendaRepeatInput" type="checkbox" /> Repeat daily</label>
       <div class="agenda-restore-row">
         <button id="restoreYesterdayAgendaButton" type="button">Bring back yesterday's tasks</button>
       </div>
@@ -544,7 +546,7 @@ window.addEventListener('DOMContentLoaded', () => {
               <input type="checkbox" data-agenda-action="toggle" data-id="${escapeHtml(item.id)}" ${item.completed ? 'checked' : ''} />
               <span>${escapeHtml(item.title)}</span>
             </label>
-            ${item.isDefault ? '' : `<button type="button" data-agenda-action="remove" data-id="${escapeHtml(item.id)}">Remove</button>`}
+            ${item.isDefault ? '' : `<button type="button" data-agenda-action="repeat" data-id="${escapeHtml(item.id)}" aria-label="Repeat daily: ${escapeHtml(item.title)}" aria-pressed="${!!item.isPermanent}">${item.isPermanent ? 'Repeats daily' : 'Repeat daily'}</button><button type="button" data-agenda-action="remove" data-id="${escapeHtml(item.id)}">Remove</button>`}
           </li>
         `,
             )
@@ -881,6 +883,7 @@ window.addEventListener('DOMContentLoaded', () => {
             title,
             completed: false,
             isDefault: false,
+            isPermanent: elements.agendaCard.querySelector('#agendaRepeatInput')?.checked === true,
           });
           agendaInput.value = '';
           renderAll();
@@ -912,6 +915,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (action === 'toggle') {
       agendaItem.completed = !agendaItem.completed;
     }
+    if (action === 'repeat' && !agendaItem.isDefault) agendaItem.isPermanent = !agendaItem.isPermanent;
     if (action === 'remove' && !agendaItem.isDefault) {
       state.agenda.items = state.agenda.items.filter((item) => item.id !== itemId);
     }

@@ -193,3 +193,5 @@
 .inventory-widget > .day-actions { margin-top:14px; }
 .inventory-daily { display:grid; gap:6px; border-top:1px solid #a990bf66; margin-top:8px; padding-top:12px; }
 .inventory-daily button { text-align:left; white-space:normal; overflow-wrap:anywhere; }
+
+.day-catchup { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:10px 14px; border:1px solid #cfb795; border-radius:14px; background:#fff3dce8; color:#705b55; font-size:.9rem; }.day-catchup small { flex-basis:100%; font-size:.8rem; }.daily-view .day-catchup button { padding:4px 9px; border:1px solid #dac5ad; background:#fff9ed; color:#725b69; font-size:.9rem; }

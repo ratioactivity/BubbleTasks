@@ -415,3 +415,7 @@ input::placeholder { color: rgba(255,255,255,.85); }
 .category-column[data-category="Custom"] .category-title { flex-wrap:wrap; }
 .category-column[data-category="Custom"] .category-title h3 { min-width:0; max-width:100%; overflow-wrap:anywhere; }
 .tab-buttons button[data-tab="Custom"] { overflow-wrap:anywhere; }
+
+
+.agenda-repeat-option { display:flex; align-items:center; gap:6px; margin:8px 0; font-size:.9rem; }.agenda-repeat-option input { width:17px; height:17px; accent-color:#8165a4; }.agenda-list li { grid-template-columns:1fr auto; }.agenda-list li > .agenda-item { grid-column:1/-1; }.agenda-list [data-agenda-action=repeat] { font-size:.8rem; padding:4px 8px; }.agenda-list [data-agenda-action=repeat][aria-pressed=true] { background:#7c659f; color:#fff; }
+.compact-sync-warning { display:none !important; }.bubbletasks-compact .compact-sync-warning:not([hidden]) { display:inline-flex !important; align-items:center; border:1px solid #c5a77c; background:#fff0ce; color:#77512c; font-size:.9rem; padding:7px 12px; border-radius:12px; }
