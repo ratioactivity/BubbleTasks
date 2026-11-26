@@ -83,9 +83,12 @@
     }
     const box=el('section','day-widget inventory-widget');box.append(el('h3','','Inventory'));
     const tools=el('div','inventory-tools');tools.append(button('⭐',()=>browse('favorite'),'View favorite flavors'),button('☠️',()=>browse('banned'),'View banned flavors'),button('◷',()=>openDialog('Time between products',form=>{for(const type of ['W','N']){const s=M.inventoryIntervals(data(),type);form.append(el('h3','',type),el('p','day-stat',s.average===null?'Not enough history yet':duration(s.average)+' on average'),el('p','day-help',s.count+' completed interval'+(s.count===1?'':'s')+' · consecutive openings of '+type+' only'));}return {};}),'View average product intervals'));box.append(tools);
-    box.append(el('p','day-help','Currently open'));
-    for(const type of ['W','N']){const entry=ordered(data(),type).at(-1),row=el('div','inventory-current');row.append(el('strong','',type));if(entry){const c=catalog(entry);row.append(button(entry.brand+' · '+entry.flavor,()=>openProduct(entry)),el('small','day-help','Opened '+stamp(entry.opened)+(c?.rating?' · '+c.rating+'/10':'')));}else row.append(el('span','day-help','No product opened yet'));box.append(row);}
-    const today=ordered(data()).filter(e=>M.dateKey(new Date(e.opened))===selected);const activity=el('div','inventory-daily');activity.append(el('strong','','Opened on this date'));if(!today.length)activity.append(el('p','day-help','No new products logged.'));today.forEach(e=>activity.append(button(e.type+' · '+e.brand+' · '+e.flavor+' · '+new Date(e.opened).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),()=>openProduct(e))));box.append(activity);
+    for(const [type,heart] of [['W','💚'],['N','💙']]){
+      const entry=ordered(data(),type).at(-1),row=el('div','inventory-current');
+      if(entry){const date=new Date(entry.opened).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});row.append(button(heart+' '+date,()=>openProduct(entry),'View '+heart+' product details'));}
+      else row.append(el('span','day-help',heart+' —'));
+      box.append(row);
+    }
     const actions=el('div','day-actions');actions.append(button('+ Open product',()=>openProduct()),button('History',()=>browse('history')));box.append(actions);return box;
   }
   window.BubbleTasksInventory={widget};
