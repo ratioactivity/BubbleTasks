@@ -35,6 +35,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       try{for(let n=0;n<3&&readLayout()!==target;n++)layout.click();}
       finally{delete layout.dataset.directNavigation;}
     }
+    if(target==='day')window.BubbleTasksCalendar?.refresh();
     paint();
   }
   views.forEach(([key,label])=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.page=key;button.hidden=window.BubbleTasksWorkspace?!window.BubbleTasksWorkspace.canOpen(key):false;button.addEventListener('click',()=>navigate(key));buttons.set(key,button);if(key==='columns'||key==='tabs'){if(!tasks.isConnected)nav.append(tasks);tasks.append(button);}else if(key==='schedule'||key==='daily'){if(!daily.isConnected)nav.append(daily);daily.append(button);}else if(key==='bookmarks'||key==='quicklinks'){if(!links.isConnected)nav.append(links);links.append(button);}else nav.append(button);});

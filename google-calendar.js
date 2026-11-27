@@ -53,7 +53,7 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   const range = () => {
     const scheduleRange=window.BubbleTasksSchedule?.getGoogleRange();if(scheduleRange)return scheduleRange;
-    if (!board.classList.contains('calendar')) return null;
+    if (!board.classList.contains('calendar')||board.dataset.calendarMode==='logs') return null;
     const cells = [...board.querySelectorAll('.calendar-day[data-date]')];
     if (!cells.length) return null;
     const date = (value) => { const [y,m,d] = value.split('-').map(Number); return new Date(y,m-1,d); };
@@ -249,5 +249,6 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   paint();draw();if(user)checkConnection();
 });
+
 
 

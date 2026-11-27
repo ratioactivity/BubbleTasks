@@ -29,7 +29,7 @@
     const board=document.getElementById('boardContainer');if(!board)return;
     let scheduled=0;
     function render(){
-      scheduled=0;if(!board.classList.contains('calendar'))return;
+      scheduled=0;if(!board.classList.contains('calendar')||board.dataset.calendarMode==='logs')return;
       let data;try{data=JSON.parse(localStorage.getItem('bubbletasks_plain_v1'))||{};}catch{data={};}
       const user=window.BubbleTasksCloud?.getUserId(),format=d=>d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
       for(const cell of board.querySelectorAll('.calendar-day[data-date]')){
@@ -52,3 +52,4 @@
     render();
   });
 })();
+

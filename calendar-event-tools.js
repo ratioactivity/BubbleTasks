@@ -18,7 +18,7 @@
       for(const [key,value]of rows){const row=node('section','calendar-hidden-row'),actions=node('div','calendar-extra-actions');row.append(node('strong','',value.title));if(value.note)row.append(node('p','calendar-extra-note',value.note));const note=button(value.note?'Edit note':'Add note',()=>edit(key,value,note));actions.append(note,button('Show event',()=>{if(persist(key,{...value,hidden:false}))showHidden();}));row.append(actions);manager.append(row);}if(!rows.length)manager.append(node('p','','No hidden events.'));
     }
     function paint(){
-      if(!board.classList.contains('calendar'))return;
+      if(!board.classList.contains('calendar')||board.dataset.calendarMode==='logs')return;
       const nav=board.querySelector('.calendar-navigation');if(nav){let manage=nav.querySelector('.calendar-hidden-events');if(!manage){manage=button('',()=>{showHidden();manager.showModal();},'calendar-hidden-events');nav.append(manage);}const count=Object.entries(extras).filter(available).filter(([,v])=>v.hidden).length,label='Hidden events ('+count+')';if(manage.textContent!==label)manage.textContent=label;}
       for(const bubble of board.querySelectorAll('.calendar-event,.google-calendar-event')){
         const google=bubble.classList.contains('google-calendar-event'),id=google?bubble.dataset.googleEventId:bubble.dataset.eventId;if(!id||google&&!user())continue;
@@ -33,3 +33,4 @@
     new MutationObserver(paint).observe(board,{childList:true,subtree:true});paint();
   });
 })();
+

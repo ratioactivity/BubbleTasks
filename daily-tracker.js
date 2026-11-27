@@ -242,6 +242,7 @@
         return {submit:()=>{if(tag.value.value.trim())values=M.tags([...values,tag.value.value]);return save((d,t)=>{const a=t.artists.find(a=>a.name.toLowerCase()===name.toLowerCase());if(a){a.genres=values;a.genresUpdatedAt=new Date().toISOString();}else t.artists.push({name,genres:values,genresUpdatedAt:new Date().toISOString()});for(const [key,oldDay] of Object.entries(t.days)){if(key!==selected&&oldDay.music.genres===null&&oldDay.music.artists.some(v=>v.toLowerCase()===name.toLowerCase())){oldDay.revision=identifier();oldDay.updatedAt=new Date().toISOString();}}});}};
       });
     }
+    window.BubbleTasksDaily={openDate(date){if(!M.validDate(date)||(window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())||(window.BubbleTasksWorkspace&&!window.BubbleTasksWorkspace.canOpen('daily'))||!confirmLeave())return false;if(!showing)document.querySelector('[data-page=daily]')?.click();if(!showing)return false;navigate(date);return true;}};
     function navigate(date){if(!M.validDate(date)||!confirmLeave())return;selected=date;dirtyForms.clear();sessionStorage.setItem(DATE,date);render();}
     function summaryContent(d){
       const body=el('div','day-summary-body'),intro=el('header','day-summary-intro');

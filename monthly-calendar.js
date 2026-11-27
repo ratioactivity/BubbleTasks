@@ -2,6 +2,7 @@
 (() => {
   const SAVE = 'bubbletasks_plain_v1';
   const MONTH = 'bubbletasks_calendar_month_v1';
+  const MODE = 'bubbletasks_calendar_content_v1';
   const TYPES = [
     ['birthdays', 'Birthdays & Holidays', '#e8aec5'],
     ['family', 'Family & Friends', '#edc5ae'],
@@ -73,13 +74,17 @@
     const move=(offset)=>{viewing=new Date(viewing.getFullYear(),viewing.getMonth()+offset,1);render();};
     function render(){
       if(!board.matches('.day, .calendar'))return;
-      board.className='board calendar';layout.textContent='Layout: calendar';
+      const logsAllowed=(!window.BubbleTasksWorkspace||window.BubbleTasksWorkspace.canOpen('daily'))&&(!window.BubbleTasksPersonal||window.BubbleTasksPersonal.isEnabled());
+      const showLogs=logsAllowed&&sessionStorage.getItem(MODE)==='logs';
+      board.dataset.calendarMode=showLogs?'logs':'events';board.className='board calendar'+(showLogs?' calendar-logs':'');layout.textContent='Layout: calendar';
       const active=document.activeElement;
       const restore=board.contains(active)?active.dataset.calendarFocus:null;
       board.replaceChildren();sessionStorage.setItem(MONTH,key(viewing).slice(0,7));
       const headingText=viewing.toLocaleDateString(undefined,{month:'long',year:'numeric'});
       const toolbar=node('div','calendar-toolbar');
       const heading=node('h2','calendar-heading',headingText);heading.id='calendarMonthHeading';heading.setAttribute('aria-live','polite');toolbar.appendChild(heading);
+      if(logsAllowed){const toggle=node('div','calendar-content-toggle');toggle.setAttribute('role','group');toggle.setAttribute('aria-label','Calendar content');for(const [value,label]of [['events','Events'],['logs','Daily Logs']]){const choice=button('Show '+label,label,()=>{sessionStorage.setItem(MODE,value);render();});choice.setAttribute('aria-pressed',String((showLogs?'logs':'events')===value));choice.dataset.calendarFocus='mode-'+value;toggle.append(choice);}toolbar.append(toggle);}
+
       const nav=node('div','calendar-navigation');
       const prev=button('Previous month','‹',()=>move(-1));prev.dataset.calendarFocus='previous';
       const today=button('Go to current month','Today',()=>{viewing=new Date(new Date().getFullYear(),new Date().getMonth(),1);render();});today.dataset.calendarFocus='today';
@@ -88,7 +93,7 @@
       jump.addEventListener('change',()=>{if(validDate(jump.value+'-01')){viewing=localDate(jump.value+'-01');render();}});
       nav.append(prev,today,next,jump);toolbar.appendChild(nav);board.appendChild(toolbar);
       const legend=node('ul','calendar-legend');legend.setAttribute('aria-label','Event colors');
-      TYPES.forEach(([,label,color])=>{const item=node('li','',label);item.style.setProperty('--event-color',color);legend.appendChild(item);});board.appendChild(legend);
+      TYPES.forEach(([,label,color])=>{const item=node('li','',label);item.style.setProperty('--event-color',color);legend.appendChild(item);});if(!showLogs)board.appendChild(legend);
       const scroll=node('div','calendar-scroll');scroll.tabIndex=0;scroll.setAttribute('aria-label',headingText+' calendar. Scroll horizontally on smaller screens.');
       const grid=node('div','calendar-grid');grid.setAttribute('aria-labelledby',heading.id);
       ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(day=>grid.appendChild(node('div','calendar-weekday',day)));
@@ -103,8 +108,10 @@
         cell.dataset.date=dateKey;cell.setAttribute('aria-label',label);
         const header=node('div','calendar-day-header'), dateNumber=node('time','',String(date.getDate()));dateNumber.dateTime=dateKey;
         const add=button('Add event on '+label,'+',()=>open(dateKey,null,add),'calendar-add');add.dataset.calendarFocus=dateKey;
-        header.append(dateNumber,add);cell.appendChild(header);
-        events.filter(e=>e.date===dateKey).sort((a,b)=>Number(b.allDay)-Number(a.allDay)||a.startTime.localeCompare(b.startTime)||a.title.localeCompare(b.title)).forEach(event=>{
+        header.append(dateNumber);if(!showLogs)header.append(add);cell.appendChild(header);
+        if(showLogs){const value=data.dailyTracker?.days?.[dateKey];if(value&&typeof value==='object'){const M=window.BubbleTasksDailyModel,d=M.day(value),card=button('Open daily log for '+label,d.music.title||'Daily Log',()=>window.BubbleTasksDaily?.openDate(dateKey),'calendar-log-card');card.replaceChildren(node('strong','calendar-log-title',d.music.title||'Daily Log'));card.style.setProperty('--log-mood',M.moodColor(d));const mood=M.mean(d.mood),pain=M.mean(d.pain);for(const [name,value]of [['Average mood',mood===null?'—':mood.toFixed(1)+' / 10'],['Average pain',pain===null?'—':pain.toFixed(1)+' / 10'],['Peak pain',d.pain.length?Math.max(...d.pain.map(e=>e.rating))+' / 10':'—']]){const line=node('span','calendar-log-stat');line.append(node('span','',name),node('b','',value));card.append(line);}cell.append(card);}else cell.append(node('span','calendar-log-empty','No log'));}
+
+        if(!showLogs)events.filter(e=>e.date===dateKey).sort((a,b)=>Number(b.allDay)-Number(a.allDay)||a.startTime.localeCompare(b.startTime)||a.title.localeCompare(b.title)).forEach(event=>{
           const bubble=node('article','calendar-event');bubble.dataset.eventId=event.id;
           const [,category,color]=TYPES.find(([id])=>id===event.category);bubble.style.setProperty('--event-color',color);bubble.setAttribute('aria-label',category+': '+event.title);
           const title=button('Edit event '+event.title,event.title,()=>open(event.date,event,title),'calendar-event-title');
@@ -112,7 +119,7 @@
           const timeButton=button('Edit time for '+event.title,time,()=>open(event.date,event,timeButton,true),'calendar-event-time');
           bubble.append(title,timeButton);cell.appendChild(bubble);
         });
-        tasks.filter(t=>t.dueDate===dateKey).sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0)).forEach(task=>{
+        if(!showLogs)tasks.filter(t=>t.dueDate===dateKey).sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0)).forEach(task=>{
           const done=task.status==='Complete';const bubble=node('article','calendar-task'+(done?' calendar-task-done':''));
           bubble.style.setProperty('--event-color','#aecdec');bubble.append(node('small','',done?'Completed task':'Task due'),node('strong','',task.title));
           cell.appendChild(bubble);
@@ -122,6 +129,7 @@
       scroll.appendChild(grid);board.appendChild(scroll);
       if(restore)[...board.querySelectorAll('[data-calendar-focus]')].find(el=>el.dataset.calendarFocus===restore)?.focus();
     }
+    window.BubbleTasksCalendar={refresh:render};
     form.elements.eventAllDay.addEventListener('change',timedFields);
     form.addEventListener('submit',event=>{
       event.preventDefault();feedback.textContent='';
