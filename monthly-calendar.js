@@ -94,6 +94,7 @@
       nav.append(prev,today,next,jump);toolbar.appendChild(nav);board.appendChild(toolbar);
       const legend=node('ul','calendar-legend');legend.setAttribute('aria-label','Event colors');
       TYPES.forEach(([,label,color])=>{const item=node('li','',label);item.style.setProperty('--event-color',color);legend.appendChild(item);});if(!showLogs)board.appendChild(legend);
+      if(showLogs){const M=window.BubbleTasksDailyModel,guide=node('section','calendar-mood-guide');guide.setAttribute('aria-label','Mood color guide');guide.append(node('strong','','Average Mood · 1 = worst, 10 = best'));const colors=node('ul','calendar-mood-colors');M.COLORS.forEach((color,index)=>{const item=node('li','',String(index+1));item.style.setProperty('--mood-swatch',color);item.setAttribute('aria-label','Mood '+(index+1)+' out of 10');colors.append(item);});const blank=node('li','','Not recorded');blank.style.setProperty('--mood-swatch',M.moodColor({mood:[]}));colors.append(blank);guide.append(colors,node('small','','Colors use the day’s average mood, rounded to the nearest rating.'));board.append(guide);}
       const scroll=node('div','calendar-scroll');scroll.tabIndex=0;scroll.setAttribute('aria-label',headingText+' calendar. Scroll horizontally on smaller screens.');
       const grid=node('div','calendar-grid');grid.setAttribute('aria-labelledby',heading.id);
       ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(day=>grid.appendChild(node('div','calendar-weekday',day)));
