@@ -1,3 +1,4 @@
+const {navigate:nav}=require('./navigation.cjs');
 // Feature fixture uses an account workspace; real guest isolation is tested in details-history-workspaces.cjs.
 const {chromium}=require('/opt/codex/cua_node/lib/node_modules/playwright'),fs=require('fs'),assert=require('assert/strict');
 (async()=>{
@@ -9,7 +10,7 @@ const {chromium}=require('/opt/codex/cua_node/lib/node_modules/playwright'),fs=r
  if(method==='GET')return r.fulfill({json:remote?[remote]:[]});const body=r.request().postDataJSON();if(method==='POST'){remote={data:body.data,revision:1};return r.fulfill({status:201,json:[remote]})}if(method==='PATCH'){if(u.searchParams.get('revision')!=='eq.'+remote.revision)return r.fulfill({json:[]});remote={data:body.data,revision:remote.revision+1};return r.fulfill({json:[remote]})}}
  if(u.hostname!=='bubble.test')return r.fulfill({json:{}});const f=__dirname+'/..'+(u.pathname==='/'?'/index.html':u.pathname);try{return r.fulfill({body:fs.readFileSync(f),contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':'application/octet-stream'})}catch{return r.fulfill({status:404,body:''})}});await p.route('**/personal-features.js*',r=>r.fulfill({contentType:'text/javascript',body:'window.BubbleTasksPersonal={isEnabled:()=>true};'}));await p.route('**/workspaces.js*',r=>r.fulfill({contentType:'text/javascript',body:'window.BubbleTasksWorkspace={isGuest:()=>false,canOpen:()=>true,restoreAccount:()=>false,enterGuest:()=>{}};'}));await p.goto('https://bubble.test',{waitUntil:'domcontentloaded'});await p.locator('.page-navigation').waitFor();return p;}
 
- const p=await device();await p.locator('[data-page=details]').click();const panel=p.locator('#detailsListPanel');
+ const p=await device();await nav(p,'details');const panel=p.locator('#detailsListPanel');
  async function add(title){await p.getByLabel('New opening task',{exact:true}).fill(title);await p.getByLabel('New opening task',{exact:true}).press('Enter');}
  await add('Lights');await add('Floors');await add('Towels');await p.getByRole('checkbox',{name:'Lights',exact:true}).check();
  await p.getByRole('button',{name:'Cross out Lights',exact:true}).click();const note=p.getByRole('dialog',{name:'Checklist completion note'});assert(!(await note.getByLabel('Completed',{exact:true}).isChecked()));await note.getByLabel('Crossed out',{exact:true}).selectOption('notDone');await note.getByLabel('Completion note',{exact:true}).fill('Equipment unavailable');await note.getByRole('button',{name:'Save note',exact:true}).click();assert(!(await p.getByRole('checkbox',{name:'Lights',exact:true}).isChecked()));assert.equal(await panel.locator('.details-skipped').innerText(),'Lights');

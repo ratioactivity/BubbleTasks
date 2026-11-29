@@ -165,6 +165,7 @@
         if(parsed.watchlist!==undefined&&(!parsed.watchlist||typeof parsed.watchlist!=='object'||Array.isArray(parsed.watchlist)))throw new Error('Invalid watchlist');
         if(parsed.detailsChecklists!==undefined&&(!parsed.detailsChecklists||typeof parsed.detailsChecklists!=='object'||Array.isArray(parsed.detailsChecklists)))throw new Error('Invalid checklists');
         if(parsed.dailySchedule!==undefined&&!Array.isArray(parsed.dailySchedule))throw new Error('Invalid schedule');
+        if(parsed.calculators!==undefined&&(!parsed.calculators||typeof parsed.calculators!=='object'||Array.isArray(parsed.calculators)))throw new Error('Invalid calculators');
         if(parsed.quickLinks!==undefined&&!Array.isArray(parsed.quickLinks))throw new Error('Invalid quick links');
         if(parsed.notes!==undefined&&!Array.isArray(parsed.notes))throw new Error('Invalid notes');
         if(parsed.calendarEvents!==undefined){if(!Array.isArray(parsed.calendarEvents))throw new Error('Invalid events');events=normalize(parsed.calendarEvents);}

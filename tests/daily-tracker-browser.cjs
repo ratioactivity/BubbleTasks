@@ -1,3 +1,4 @@
+const {navigate:nav}=require('./navigation.cjs');
 // Feature fixture uses an account workspace; real guest isolation is tested in details-history-workspaces.cjs.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'/opt/codex/cua_node/lib/node_modules/playwright');const fs=require('fs');const assert=require('assert/strict');
 (async()=>{
@@ -30,10 +31,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'/opt/codex/cua_node/lib
  async function upload(p){await p.locator('[data-cloud-upload]').click();await p.waitForFunction(()=>document.querySelector('[data-sync-status]').textContent.startsWith('Synced'));}
 
 
- const a=await device();await a.locator('.page-navigation [data-page=daily]').click();await a.locator('#dailyTrackerView').waitFor();
- assert.deepEqual(await a.locator('.page-navigation button').allTextContents(),['Calendar','Schedule','Tracker','Columns','Tabbed','Notes','Watchlist','Bubblemarks','Quick Links','Details']);
+ const a=await device();await nav(a,'daily');await a.locator('#dailyTrackerView').waitFor();
+ assert.deepEqual(await a.locator('.page-navigation [data-page]').allTextContents(),['Calendar','Schedule','Tracker','Columns','Tabbed','Notes','Watchlist','Bubblemarks','Quick Links','Details','Calculators']);
  for(const [key,selector] of [['columns','.board.columns'],['tabs','.board.tabs'],['day','.board.calendar'],['notes','#notesView'],['daily','#dailyTrackerView'],['day','.board.calendar'],['columns','.board.columns'],['daily','#dailyTrackerView']]){
-   await a.locator('.page-navigation [data-page='+key+']').click();assert(await a.locator(selector).isVisible());
+   await nav(a,key);assert(await a.locator(selector).isVisible());
    assert.equal(await a.locator('.page-navigation [aria-current=page]').getAttribute('data-page'),key);
  }
  await a.getByLabel('Choose log date').fill('2026-10-31');
@@ -81,16 +82,16 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'/opt/codex/cua_node/lib
  await a.getByLabel('Story, game, or interest').fill('Cove');await a.getByLabel('Story, game, or interest').press('Enter');
  await a.getByLabel('On my mind',{exact:true}).check();await a.getByLabel('Worked on',{exact:true}).check();await a.getByLabel('Progress / note',{exact:true}).fill('Worked on chapter 31');await saveEntry(a);
  assert.equal(await widget(a,'Hyperfixations').getByRole('button',{name:'History',exact:true}).count(),0);
- await a.locator('[data-page=tabs]').click();await a.getByRole('button',{name:'Writing',exact:true}).click();await a.getByRole('button',{name:'Daily work history for Ruse',exact:true}).click();await a.locator('#dailyEntryDialog').getByRole('button',{name:'Close',exact:true}).click();await a.locator('[data-page=daily]').click();
+ await nav(a,'tabs');await a.getByRole('button',{name:'Writing',exact:true}).click();await a.getByRole('button',{name:'Daily work history for Ruse',exact:true}).click();await a.locator('#dailyEntryDialog').getByRole('button',{name:'Close',exact:true}).click();await nav(a,'daily');
  const notionHome=a.getByRole('link',{name:'Notion Home (opens in a new tab)',exact:true});assert.equal(await notionHome.getAttribute('href'),'https://app.notion.com/p/Home-ff42302797964ca0aa31c9d81ab26979');assert.equal(await notionHome.getAttribute('target'),'_blank');
  await a.getByLabel('Show or movie').fill('The Empress');await a.getByLabel('Show or movie').press('Enter');await saveEntry(a);
  for(const name of ['Meals','What did you learn today?']){await widget(a,name).getByRole('button',{name:'+ Add entry',exact:true}).click();await a.getByLabel(name==='Meals'?'What did you eat?':'What did you learn?',{exact:true}).fill(name==='Meals'?'Garlic noodles':'A new Russian word');await saveEntry(a);}
  await a.getByLabel('Daily notes',{exact:true}).fill('<script>safe plain text</script>');await widget(a,'Anything else?').getByRole('button',{name:'Save',exact:true}).click();
  let data=await a.evaluate(()=>JSON.parse(localStorage.getItem('bubbletasks_plain_v1')).dailyTracker);assert.equal(data.days['2026-10-31'].mood.length,2);assert.equal(data.days['2026-10-31'].symptoms.length,2);assert.equal(data.days['2026-10-31'].focus[0].worked,true);assert.equal(data.days['2026-10-31'].cycle.flow,'Spotting');
  await a.getByLabel('Choose log date').fill('2026-10-30');assert.match(await widget(a,'Mood').innerText(),/Not recorded/);await a.getByLabel('Choose log date').fill('2026-10-31');await a.reload();await a.locator('#dailyTrackerView').waitFor();assert.equal(await a.locator('.day-heading h2').innerText(),'Dreamboat Annie');
- await a.locator('.page-navigation [data-page=notes]').click();await a.locator('#notesView').waitFor();await a.locator('.page-navigation [data-page=daily]').click();await a.locator('#dailyTrackerView').waitFor();assert(!(await a.locator('#notesView').isVisible()));
+ await nav(a,'notes');await a.locator('#notesView').waitFor();await nav(a,'daily');await a.locator('#dailyTrackerView').waitFor();assert(!(await a.locator('#notesView').isVisible()));
  await a.getByLabel('Daily notes').fill('Keep this draft');a.removeAllListeners('dialog');a.once('dialog',d=>d.dismiss());
- await a.locator('.page-navigation [data-page=columns]').click();
+ await nav(a,'columns');
  assert.equal(await a.locator('.page-navigation [aria-current=page]').getAttribute('data-page'),'daily');
  assert.equal(await a.getByLabel('Daily notes').inputValue(),'Keep this draft');a.on('dialog',d=>d.accept());
 await a.getByRole('button',{name:'Log mood 7',exact:true}).click();await saveEntry(a);assert.equal(await a.getByLabel('Daily notes').inputValue(),'Keep this draft');await widget(a,'Anything else?').getByRole('button',{name:'Save',exact:true}).click();
@@ -150,7 +151,7 @@ await a.setViewportSize({width:390,height:844});assert.equal(await a.evaluate(()
  const b=await device();await login(b);await b.locator('[data-cloud-download]').click();await b.waitForFunction(()=>JSON.parse(localStorage.getItem('bubbletasks_plain_v1')).dailyTracker?.days?.['2026-10-31']?.mood.length===3);
  assert((await b.evaluate(()=>JSON.parse(localStorage.getItem('bubbletasks_plain_v1')).dailyTracker.quickActivities)).includes('Read a book'));
  assert.equal(await b.evaluate(()=>JSON.parse(localStorage.getItem('bubbletasks_plain_v1')).bubblemarks['bubblemarks.bookmarks.v1'][0].name),'Synced bookmark');
- await b.locator('.page-navigation [data-page=daily]').click();await b.getByLabel('Choose log date').fill('2026-10-31');assert.equal(await b.locator('.day-heading h2').innerText(),'Dreamboat Annie');assert.equal(await b.evaluate(()=>JSON.parse(localStorage.getItem('bubbletasks_plain_v1')).dailyTracker.days['2026-10-31'].reproduction[0].aftercare),'Updated aftercare');
+ await nav(b,'daily');await b.getByLabel('Choose log date').fill('2026-10-31');assert.equal(await b.locator('.day-heading h2').innerText(),'Dreamboat Annie');assert.equal(await b.evaluate(()=>JSON.parse(localStorage.getItem('bubbletasks_plain_v1')).dailyTracker.days['2026-10-31'].reproduction[0].aftercare),'Updated aftercare');
  await b.getByLabel('Daily notes').fill('Updated on second device');await widget(b,'Anything else?').getByRole('button',{name:'Save',exact:true}).click();await b.waitForFunction(()=>document.querySelector('[data-sync-status]').textContent.startsWith('Synced'));
  await a.locator('[data-sync-now]').click();await a.waitForFunction(()=>JSON.parse(localStorage.getItem('bubbletasks_plain_v1')).dailyTracker.days['2026-10-31'].notes==='Updated on second device');await a.locator('#dailyTrackerView').waitFor();assert.equal(await a.getByLabel('Daily notes').inputValue(),'Updated on second device');
  assert.deepEqual(errors,[]);await browser.close();console.log('PASS: all Day widgets, average mood, symptom completion/group recall, focus history, sleep duration, notes/Day navigation, draft preservation, backups, reload, mobile sizing, two-device sync, and revision-aware Notion upload. Simulated services.');

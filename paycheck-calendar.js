@@ -1,0 +1,8 @@
+/* Saved estimates decorate matching Pay Day events, without changing the events. */
+window.addEventListener('DOMContentLoaded',()=>{
+ const board=document.getElementById('boardContainer'),M=window.BubbleTasksCalculatorModel;let scheduled=0;
+ function paint(){scheduled=0;if(!board.classList.contains('calendar')||board.dataset.calendarMode==='logs')return;let data;try{data=M.normalize(JSON.parse(localStorage.getItem('bubbletasks_plain_v1'))?.calculators);}catch{return;}
+  for(const bubble of board.querySelectorAll('.calendar-event,.google-calendar-event')){const title=bubble.querySelector('.calendar-event-title,strong')?.textContent||'',date=bubble.closest('[data-date]')?.dataset.date,match=/^pay\s*day\b/i.test(title.trim())?data.paychecks.find(e=>e.payDate===date):null;let badge=bubble.querySelector('.calendar-pay-estimate');if(!match){badge?.remove();continue;}if(!badge){badge=document.createElement('button');badge.type='button';badge.className='calendar-pay-estimate';badge.addEventListener('click',()=>window.BubbleTasksCalculators.openEstimate(badge.dataset.estimateId));bubble.append(badge);}badge.dataset.estimateId=match.id;const value=(match.totals.net/100).toLocaleString([],{style:'currency',currency:'USD'}),text='Estimated pay: '+value;if(badge.textContent!==text)badge.textContent=text;badge.setAttribute('aria-label','Open paycheck estimate for week '+match.week+': '+value);}
+ }
+ const schedule=()=>{if(!scheduled)scheduled=requestAnimationFrame(paint);};new MutationObserver(schedule).observe(board,{childList:true,subtree:true});window.addEventListener('bubbletasks-paychecks-updated',schedule);window.addEventListener('bubbletasks-backup-import',schedule);paint();
+});

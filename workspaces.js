@@ -6,16 +6,16 @@
   const write=(key,value)=>set.call(localStorage,key,JSON.stringify(value));
   const LEGACY=['bubblemarks.bookmarks.v1','bubblemarks.categories.v1','bubblemarks.preferences.v1'];
   const VIEWS=['bubbletasks_notes_view_v1','bubbletasks_day_view_v1','bubbletasks_schedule_view_v1','bubbletasks_details_view_v1','bubbletasks_watchlist_view_v1'];
-  const NAV=['bubbletasks_calendar_content_v1','bubbletasks_active_page_v1','bubbletasks_task_view_v1','bubbletasks_watchlist_section_v1'];
+  const NAV=['bubbletasks_navigation_groups_v1','bubbletasks_calculator_tool_v1','bubbletasks_calendar_content_v1','bubbletasks_active_page_v1','bubbletasks_task_view_v1','bubbletasks_watchlist_section_v1'];
   const resetNavigation=()=>NAV.forEach(key=>sessionStorage.removeItem(key));
   let state=read(MODE),blocked=false;
   const stamp=save=>({...save,_workspace:{mode:state.mode,id:state.id||null}});
   const checklistDefinitions=value=>({version:2,items:(Array.isArray(value?.items)?value.items:[]).map(e=>({id:e.id,title:e.title,list:e.list,done:false,doneOn:''})),weekly:(Array.isArray(value?.weekly)?value.weekly:[]).map(e=>({id:e.id,title:e.title,day:e.day,list:e.list,openingDoneOn:'',closingDoneOn:''})),logs:{}});
-  const empty=()=>({tasks:[],archived:[],bored:[],completions:[],agenda:{dateKey:new Date().toLocaleDateString('en-CA'),items:[],previousDayItems:[]},storyDetails:{},calendarEvents:[],googleEventCategories:{},googleEventImports:[],notes:[],quickLinks:[],dailyTracker:{},dailySchedule:[],detailsChecklists:{},watchlist:{},bubblemarks:{},layout:'columns',activeTab:'Work',migratedV2Tasks:true});
+  const empty=()=>({tasks:[],archived:[],bored:[],completions:[],agenda:{dateKey:new Date().toLocaleDateString('en-CA'),items:[],previousDayItems:[]},storyDetails:{},calendarEvents:[],googleEventCategories:{},googleEventImports:[],notes:[],quickLinks:[],calculators:{},dailyTracker:{},dailySchedule:[],detailsChecklists:{},watchlist:{},bubblemarks:{},layout:'columns',activeTab:'Work',migratedV2Tasks:true});
   function views(){return Object.fromEntries(VIEWS.map(k=>[k,sessionStorage.getItem(k)]));}
   function setViews(saved,guest=false){for(const key of VIEWS){const value=guest?(key==='bubbletasks_details_view_v1'?'true':'false'):saved?.[key];if(value===null||value===undefined)sessionStorage.removeItem(key);else sessionStorage.setItem(key,value);} }
   function archiveAccount(id,save){
-    const meaningful=['tasks','archived','notes','quickLinks','calendarEvents','dailySchedule'].some(k=>save[k]?.length)||Object.keys(save.dailyTracker?.days||{}).length||save.watchlist?.titles?.length||save.bubblemarks&&Object.keys(save.bubblemarks).length||LEGACY.some(k=>localStorage.getItem(k));
+    const meaningful=['tasks','archived','notes','quickLinks','calendarEvents','dailySchedule'].some(k=>save[k]?.length)||Object.keys(save.dailyTracker?.days||{}).length||save.calculators?.entries?.length||save.calculators?.paychecks?.length||save.watchlist?.titles?.length||save.bubblemarks&&Object.keys(save.bubblemarks).length||LEGACY.some(k=>localStorage.getItem(k));
     if(id||meaningful)write(id?ACCOUNT+id:UNOWNED,{save,views:views(),legacy:Object.fromEntries(LEGACY.map(k=>[k,localStorage.getItem(k)]))});
   }
   function sharedDefinitions(owner,guest,baseline){
