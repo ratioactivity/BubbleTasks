@@ -652,7 +652,7 @@ window.addEventListener('DOMContentLoaded', () => {
         title: item.title || 'Untitled Bored Task',
       }));
       state.completions = safeCompletions.filter((value) => Number.isFinite(new Date(value).getTime()));
-      if (parsed?.layout === 'columns' || parsed?.layout === 'tabs' || parsed?.layout === 'day') {
+      if (!(state.layout==='day'&&sessionStorage.getItem('bubbletasks_calendar_content_v1')==='weekly') && (parsed?.layout === 'columns' || parsed?.layout === 'tabs' || parsed?.layout === 'day')) {
         state.layout = parsed.layout;
       }
       state.activeTab = normalizeCategoryKey(parsed?.activeTab);

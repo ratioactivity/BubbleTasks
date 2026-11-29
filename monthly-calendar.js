@@ -72,18 +72,20 @@
       (focusTime?(form.elements.eventAllDay.checked?form.elements.eventAllDay:form.elements.eventStart):form.elements.eventTitle).focus();
     };
     const move=(offset)=>{viewing=new Date(viewing.getFullYear(),viewing.getMonth()+offset,1);render();};
+    function contentToggle(logsAllowed,mode){const toggle=node('div','calendar-content-toggle');toggle.setAttribute('role','group');toggle.setAttribute('aria-label','Calendar content');for(const [value,label]of [['events','Events'],['weekly','Weekly'],...(logsAllowed?[['logs','Daily Logs']]:[])]){const choice=button('Show '+label,label,()=>{sessionStorage.setItem(MODE,value);render();});choice.setAttribute('aria-pressed',String(mode===value));choice.dataset.calendarFocus='mode-'+value;toggle.append(choice);}return toggle;}
     function render(){
       if(!board.matches('.day, .calendar'))return;
       const logsAllowed=(!window.BubbleTasksWorkspace||window.BubbleTasksWorkspace.canOpen('daily'))&&(!window.BubbleTasksPersonal||window.BubbleTasksPersonal.isEnabled());
-      const showLogs=logsAllowed&&sessionStorage.getItem(MODE)==='logs';
-      board.dataset.calendarMode=showLogs?'logs':'events';board.className='board calendar'+(showLogs?' calendar-logs':'');layout.textContent='Layout: calendar';
+      const mode=sessionStorage.getItem(MODE)==='weekly'?'weekly':logsAllowed&&sessionStorage.getItem(MODE)==='logs'?'logs':'events',showLogs=mode==='logs';
+      board.dataset.calendarMode=mode;board.className='board calendar'+(showLogs?' calendar-logs':mode==='weekly'?' calendar-weekly':'');layout.textContent='Layout: calendar';
       const active=document.activeElement;
       const restore=board.contains(active)?active.dataset.calendarFocus:null;
       board.replaceChildren();sessionStorage.setItem(MONTH,key(viewing).slice(0,7));
+      if(mode==='weekly'){window.BubbleTasksWeekly.render(board,{toggle:contentToggle(logsAllowed,mode),personalAllowed:logsAllowed,refresh:render});return;}
       const headingText=viewing.toLocaleDateString(undefined,{month:'long',year:'numeric'});
       const toolbar=node('div','calendar-toolbar');
       const heading=node('h2','calendar-heading',headingText);heading.id='calendarMonthHeading';heading.setAttribute('aria-live','polite');toolbar.appendChild(heading);
-      if(logsAllowed){const toggle=node('div','calendar-content-toggle');toggle.setAttribute('role','group');toggle.setAttribute('aria-label','Calendar content');for(const [value,label]of [['events','Events'],['logs','Daily Logs']]){const choice=button('Show '+label,label,()=>{sessionStorage.setItem(MODE,value);render();});choice.setAttribute('aria-pressed',String((showLogs?'logs':'events')===value));choice.dataset.calendarFocus='mode-'+value;toggle.append(choice);}toolbar.append(toggle);}
+      toolbar.append(contentToggle(logsAllowed,mode));
 
       const nav=node('div','calendar-navigation');
       const prev=button('Previous month','‹',()=>move(-1));prev.dataset.calendarFocus='previous';
@@ -131,6 +133,7 @@
       if(restore)[...board.querySelectorAll('[data-calendar-focus]')].find(el=>el.dataset.calendarFocus===restore)?.focus();
     }
     window.BubbleTasksCalendar={refresh:render};
+    window.addEventListener('bubbletasks-calendar-updated',()=>{if(board.dataset.calendarMode==='weekly'&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea,select'))render();});
     form.elements.eventAllDay.addEventListener('change',timedFields);
     form.addEventListener('submit',event=>{
       event.preventDefault();feedback.textContent='';
@@ -166,6 +169,7 @@
         if(parsed.detailsChecklists!==undefined&&(!parsed.detailsChecklists||typeof parsed.detailsChecklists!=='object'||Array.isArray(parsed.detailsChecklists)))throw new Error('Invalid checklists');
         if(parsed.dailySchedule!==undefined&&!Array.isArray(parsed.dailySchedule))throw new Error('Invalid schedule');
         if(parsed.calculators!==undefined&&(!parsed.calculators||typeof parsed.calculators!=='object'||Array.isArray(parsed.calculators)))throw new Error('Invalid calculators');
+        if(parsed.weeklyGoals!==undefined&&(!parsed.weeklyGoals||typeof parsed.weeklyGoals!=='object'||Array.isArray(parsed.weeklyGoals)))throw new Error('Invalid weekly goals');
         if(parsed.quickLinks!==undefined&&!Array.isArray(parsed.quickLinks))throw new Error('Invalid quick links');
         if(parsed.notes!==undefined&&!Array.isArray(parsed.notes))throw new Error('Invalid notes');
         if(parsed.calendarEvents!==undefined){if(!Array.isArray(parsed.calendarEvents))throw new Error('Invalid events');events=normalize(parsed.calendarEvents);}

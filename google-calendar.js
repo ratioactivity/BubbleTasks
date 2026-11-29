@@ -52,7 +52,7 @@ window.addEventListener('DOMContentLoaded', () => {
     [connect,refresh,disconnect].forEach(button => { button.disabled = busy; });
   };
   const range = () => {
-    const scheduleRange=window.BubbleTasksSchedule?.getGoogleRange();if(scheduleRange)return scheduleRange;
+    const scheduleRange=window.BubbleTasksSchedule?.getGoogleRange();if(scheduleRange)return scheduleRange;const weeklyRange=window.BubbleTasksWeekly?.getGoogleRange();if(weeklyRange)return weeklyRange;
     if (!board.classList.contains('calendar')||board.dataset.calendarMode==='logs') return null;
     const cells = [...board.querySelectorAll('.calendar-day[data-date]')];
     if (!cells.length) return null;
