@@ -1,6 +1,6 @@
 # Grouped navigation and calculators
 
-The primary row contains Planner, Tasks, Library, Work, and Tools. Only the selected group's pages appear below it. Groups remember their last page within each browser tab. On small screens, navigation and utility controls scroll horizontally instead of wrapping. Existing personal-feature gates still control Tracker and Bubblemarks.
+All page buttons are always visible, grouped under Planner, Tasks, Library, Work, and Tools captions. Groups wrap naturally on smaller screens, with compact buttons and labels; no category click or horizontal scrolling is needed. Utility buttons also wrap on mobile. Existing personal-feature gates still control Tracker and Bubblemarks.
 
 Tools → Calculators offers arithmetic, time, and paycheck tools. Arithmetic uses a parser rather than evaluating JavaScript. The Time tool accepts hours:minutes or 12/24-hour start/end times, with an explicit next-day option for overnight shifts. Temporary entries store integer minutes. Sending a batch to Paycheck retains exact minutes while showing decimal hours rounded to four places. Editing the hours field uses the manually entered value instead.
 
