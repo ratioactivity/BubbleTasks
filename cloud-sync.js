@@ -35,7 +35,7 @@
   let session = read(SESSION), meta = null, ready = false, running = false, epoch = 0, refreshPromise = null;
   let conflict = false, pendingRemote = null, timer = null, ui, authDialog;
   let message = 'Local save · not signed in';
-  const dirty = () => !meta || stable(snapshot()) !== meta.base;
+  const dirty = () => {if(!meta)return true;let base=meta.base;try{base=stable(snapshotOf(JSON.parse(base)));}catch{}return stable(snapshot())!==base;};
   const persistMeta = () => write(META + session.user.id, meta);
   const setMessage = (text) => { message = text; paint(); };
   let announcedUser = undefined;
@@ -163,7 +163,7 @@
       if (!remote) {
         showConflict(null, 'The online save is missing. Choose Upload to recreate it from this device.'); return;
       }
-      if (stable(remote.data) === stable(local)) { acknowledge(remote, local); return; }
+      if (stable(snapshotOf(remote.data)) === stable(local)) { acknowledge(remote, local); return; }
       if (remote.revision !== meta.revision) {
         if (!dirty()) {
           pendingRemote = remote;
