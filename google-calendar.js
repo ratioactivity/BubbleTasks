@@ -134,7 +134,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const [y,m,d]=day.split('-').map(Number), startOfDay=new Date(y,m-1,d), endOfDay=new Date(y,m-1,d+1);
         const intersects = span.allDay ? day>=span.start&&day<span.end : span.start<endOfDay&&span.end>startOfDay;
         if (!intersects) continue;
-        const bubble=document.createElement('article');bubble.className='google-calendar-event';bubble.dataset.googleEventId=String(event.id);
+        const bubble=document.createElement('article');bubble.className='google-calendar-event'+(/^pay\s*day\b/i.test(String(event.title).trim())?' calendar-payday':'');bubble.dataset.googleEventId=String(event.id);
         const category=TYPES.find(([id])=>id===categories[event.id]);
         if(category){bubble.style.setProperty('--event-color',category[2]);}
         append('small','Google · read-only',bubble);append('strong',String(event.title||'Untitled event'),bubble);

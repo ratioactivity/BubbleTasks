@@ -294,7 +294,10 @@
       view.append(agenda);const grid=el('div','day-grid');view.append(grid);
       const music=widget('Song of the Day','Choose an artist to fill in their saved genres.');
       const song=input('text',d.music.title,'Song title');song.maxLength=200;
-      const sf=formFor(music,()=>save(day=>day.music.title=song.value.trim(),sf.form));sf.form.append(field('Song title',song),sf.submit);
+      let recalledArtists=null;const recallBox=el('div','day-song-recall');
+      const sf=formFor(music,()=>{const ok=save(day=>{if(recalledArtists){day.music.artists=[...recalledArtists];day.music.genres=null;}day.music.title=song.value.trim();},sf.form);if(ok){recalledArtists=null;recallBox.replaceChildren();}return ok;});sf.form.append(field('Song title',song),recallBox,sf.submit);
+      song.addEventListener('input',()=>{recalledArtists=null;recallBox.replaceChildren();if(song.value.trim().toLowerCase()===current().music.title.trim().toLowerCase()&&current().music.artists.length)return;const matches=M.songArtists(song.value,tracker,selected);const choose=artists=>{recalledArtists=artists;recallBox.replaceChildren(el('p','day-help','Artist recalled: '+artists.join(', ')+' · saves with the song.'));};if(matches.length===1)choose(matches[0]);else if(matches.length>1){recallBox.append(el('p','day-help','This title has been used with different artists:'));matches.forEach(artists=>recallBox.append(btn('Use '+artists.join(', '),()=>choose(artists))));}});
+
       const artistRows=el('div','day-music-artists');
       const artistEntry=tagEntry('Add artist',()=>known('artists'),name=>{
         save((day,t)=>{const existing=t.artists.find(a=>a.name.toLowerCase()===name.toLowerCase());const canonical=existing?.name||name;day.music.artists=M.tags([...day.music.artists,canonical]);if(!existing)t.artists.push({name:canonical,genres:[]});});

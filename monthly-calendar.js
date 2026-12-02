@@ -3,6 +3,7 @@
   const SAVE = 'bubbletasks_plain_v1';
   const MONTH = 'bubbletasks_calendar_month_v1';
   const MODE = 'bubbletasks_calendar_content_v1';
+  const TASKS='bubbletasks_calendar_tasks_v1';
   const TYPES = [
     ['birthdays', 'Birthdays & Holidays', '#e8aec5'],
     ['family', 'Family & Friends', '#edc5ae'],
@@ -93,7 +94,7 @@
       const next=button('Next month','›',()=>move(1));next.dataset.calendarFocus='next';
       const jump=node('input');jump.type='month';jump.value=key(viewing).slice(0,7);jump.setAttribute('aria-label','Choose month');jump.dataset.calendarFocus='month';
       jump.addEventListener('change',()=>{if(validDate(jump.value+'-01')){viewing=localDate(jump.value+'-01');render();}});
-      nav.append(prev,today,next,jump);toolbar.appendChild(nav);board.appendChild(toolbar);
+      nav.append(prev,today,next,jump);if(!showLogs){const label=node('label','calendar-show-tasks'),check=node('input');check.type='checkbox';check.checked=sessionStorage.getItem(TASKS)!=='hidden';check.setAttribute('aria-label','Show tasks in calendar');check.dataset.calendarFocus='tasks-visibility';check.addEventListener('change',()=>{sessionStorage.setItem(TASKS,check.checked?'shown':'hidden');render();});label.append(check,document.createTextNode('Show tasks'));nav.append(label);}toolbar.appendChild(nav);board.appendChild(toolbar);
       const legend=node('ul','calendar-legend');legend.setAttribute('aria-label','Event colors');
       TYPES.forEach(([,label,color])=>{const item=node('li','',label);item.style.setProperty('--event-color',color);legend.appendChild(item);});if(!showLogs)board.appendChild(legend);
       if(showLogs){const M=window.BubbleTasksDailyModel,guide=node('section','calendar-mood-guide');guide.setAttribute('aria-label','Mood color guide');guide.append(node('strong','','Average Mood · 1 = worst, 10 = best'));const colors=node('ul','calendar-mood-colors');M.COLORS.forEach((color,index)=>{const item=node('li','',String(index+1));item.style.setProperty('--mood-swatch',color);item.setAttribute('aria-label','Mood '+(index+1)+' out of 10');colors.append(item);});const blank=node('li','','Not recorded');blank.style.setProperty('--mood-swatch',M.moodColor({mood:[]}));colors.append(blank);guide.append(colors,node('small','','Colors use the day’s average mood, rounded to the nearest rating.'));board.append(guide);}
@@ -115,14 +116,14 @@
         if(showLogs){const value=data.dailyTracker?.days?.[dateKey];if(value&&typeof value==='object'){const M=window.BubbleTasksDailyModel,d=M.day(value),card=button('Open daily log for '+label,d.music.title||'Daily Log',()=>window.BubbleTasksDaily?.openDate(dateKey),'calendar-log-card');card.replaceChildren(node('strong','calendar-log-title',d.music.title||'Daily Log'));card.style.setProperty('--log-mood',M.moodColor(d));const mood=M.mean(d.mood),pain=M.mean(d.pain);for(const [name,value]of [['Average mood',mood===null?'—':mood.toFixed(1)+' / 10'],['Average pain',pain===null?'—':pain.toFixed(1)+' / 10'],['Peak pain',d.pain.length?Math.max(...d.pain.map(e=>e.rating))+' / 10':'—']]){const line=node('span','calendar-log-stat');line.append(node('span','',name),node('b','',value));card.append(line);}cell.append(card);}else cell.append(node('span','calendar-log-empty','No log'));}
 
         if(!showLogs)events.filter(e=>e.date===dateKey).sort((a,b)=>Number(b.allDay)-Number(a.allDay)||a.startTime.localeCompare(b.startTime)||a.title.localeCompare(b.title)).forEach(event=>{
-          const bubble=node('article','calendar-event');bubble.dataset.eventId=event.id;
+          const bubble=node('article','calendar-event'+(/^pay\s*day\b/i.test(event.title.trim())?' calendar-payday':''));bubble.dataset.eventId=event.id;
           const [,category,color]=TYPES.find(([id])=>id===event.category);bubble.style.setProperty('--event-color',color);bubble.setAttribute('aria-label',category+': '+event.title);
           const title=button('Edit event '+event.title,event.title,()=>open(event.date,event,title),'calendar-event-title');
           const time=event.allDay?'All day':event.startTime?(timeText(event.startTime)+(event.endTime?' – '+timeText(event.endTime):'')):'Set time';
           const timeButton=button('Edit time for '+event.title,time,()=>open(event.date,event,timeButton,true),'calendar-event-time');
           bubble.append(title,timeButton);cell.appendChild(bubble);
         });
-        if(!showLogs)tasks.filter(t=>t.dueDate===dateKey).sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0)).forEach(task=>{
+        if(!showLogs&&sessionStorage.getItem(TASKS)!=='hidden')tasks.filter(t=>t.dueDate===dateKey).sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0)).forEach(task=>{
           const done=task.status==='Complete';const bubble=node('article','calendar-task'+(done?' calendar-task-done':''));
           bubble.style.setProperty('--event-color','#aecdec');bubble.append(node('small','',done?'Completed task':'Task due'),node('strong','',task.title));
           cell.appendChild(bubble);

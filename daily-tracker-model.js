@@ -42,8 +42,11 @@
   function inventoryIntervals(value,type){
     const entries=inventory(value).entries.filter(e=>e.type===type).sort((a,b)=>Date.parse(a.opened)-Date.parse(b.opened));
     const intervals=entries.slice(1).map((e,i)=>Date.parse(e.opened)-Date.parse(entries[i].opened));
-    return {count:intervals.length,average:intervals.length?intervals.reduce((a,b)=>a+b,0)/intervals.length:null};
+    let elapsed=0,grams=0,measuredCount=0,assumedCount=0;
+    intervals.forEach((duration,i)=>{const e=entries[i],size=e.grams>0?e.grams:type==='W'?1:null;if(size===null)return;const consumed=size*(1-(e.remaining??0)/100);if(consumed<=0)return;elapsed+=duration;grams+=consumed;measuredCount++;if(!(e.grams>0))assumedCount++;});
+    return {count:intervals.length,rawAverage:intervals.length?intervals.reduce((a,b)=>a+b,0)/intervals.length:null,average:grams?elapsed/grams:null,grams,measuredCount,assumedCount,excludedCount:intervals.length-measuredCount};
   }
+  function songArtists(title,tracker,excludeDate){const needle=text(title,200).trim().replace(/\s+/g,' ').toLowerCase(),seen=new Set(),matches=[];if(!needle)return matches;for(const [date,d]of Object.entries(tracker.days||{}).sort(([a],[b])=>b.localeCompare(a))){if(date===excludeDate||text(d.music?.title,200).trim().replace(/\s+/g,' ').toLowerCase()!==needle)continue;const artists=tags(d.music?.artists),key=artists.map(a=>a.toLowerCase()).sort().join('|');if(artists.length&&!seen.has(key)){seen.add(key);matches.push(artists);}}return matches;}
   function normalize(v){
     if(v!==undefined&&(!v||typeof v!=='object'||Array.isArray(v)))throw Error('Invalid daily tracker data');
     if(v?.version!==undefined&&v.version!==1)throw Error('This daily tracker version needs a newer BubbleTasks app.');
@@ -87,7 +90,7 @@
     for(const e of d.learned)add('Learned',time(e.time)+' · '+e.text);
     add('Notes',d.notes);return lines.join('\n\n');
   }
-  const api={AREAS,COLORS,text,tags,dateKey,validDate,localTime,iso,rating,mean,sleepHours,moodColor,moodBand,emptyDay,day,normalize,inventory,inventoryKey,inventoryIntervals,mergeArtistLibrary,genres,summary};
+  const api={AREAS,COLORS,text,tags,dateKey,validDate,localTime,iso,rating,mean,sleepHours,moodColor,moodBand,emptyDay,day,normalize,inventory,inventoryKey,inventoryIntervals,songArtists,mergeArtistLibrary,genres,summary};
   globalThis.BubbleTasksDailyModel=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })();

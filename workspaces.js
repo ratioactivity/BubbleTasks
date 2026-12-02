@@ -6,7 +6,7 @@
   const write=(key,value)=>set.call(localStorage,key,JSON.stringify(value));
   const LEGACY=['bubblemarks.bookmarks.v1','bubblemarks.categories.v1','bubblemarks.preferences.v1'];
   const VIEWS=['bubbletasks_notes_view_v1','bubbletasks_day_view_v1','bubbletasks_schedule_view_v1','bubbletasks_details_view_v1','bubbletasks_watchlist_view_v1'];
-  const NAV=['bubbletasks_calendar_week_v1','bubbletasks_navigation_groups_v1','bubbletasks_calculator_tool_v1','bubbletasks_calendar_content_v1','bubbletasks_active_page_v1','bubbletasks_task_view_v1','bubbletasks_watchlist_section_v1'];
+  const NAV=['bubbletasks_calendar_tasks_v1','bubbletasks_calendar_week_v1','bubbletasks_navigation_groups_v1','bubbletasks_calculator_tool_v1','bubbletasks_calendar_content_v1','bubbletasks_active_page_v1','bubbletasks_task_view_v1','bubbletasks_watchlist_section_v1'];
   const resetNavigation=()=>NAV.forEach(key=>sessionStorage.removeItem(key));
   let state=read(MODE),blocked=false;
   const stamp=save=>({...save,_workspace:{mode:state.mode,id:state.id||null}});
