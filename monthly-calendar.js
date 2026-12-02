@@ -169,6 +169,8 @@
         if(parsed.detailsChecklists!==undefined&&(!parsed.detailsChecklists||typeof parsed.detailsChecklists!=='object'||Array.isArray(parsed.detailsChecklists)))throw new Error('Invalid checklists');
         if(parsed.dailySchedule!==undefined&&!Array.isArray(parsed.dailySchedule))throw new Error('Invalid schedule');
         if(parsed.calculators!==undefined&&(!parsed.calculators||typeof parsed.calculators!=='object'||Array.isArray(parsed.calculators)))throw new Error('Invalid calculators');
+        if(parsed.detailsInventory!==undefined)window.BubbleTasksWorkInventoryModel.validate(parsed.detailsInventory);
+        if(parsed.detailsInventory!==undefined&&(!parsed.detailsInventory||typeof parsed.detailsInventory!=='object'||Array.isArray(parsed.detailsInventory)))throw new Error('Invalid stock inventory');
         if(parsed.weeklyGoals!==undefined&&(!parsed.weeklyGoals||typeof parsed.weeklyGoals!=='object'||Array.isArray(parsed.weeklyGoals)))throw new Error('Invalid weekly goals');
         if(parsed.quickLinks!==undefined&&!Array.isArray(parsed.quickLinks))throw new Error('Invalid quick links');
         if(parsed.notes!==undefined&&!Array.isArray(parsed.notes))throw new Error('Invalid notes');

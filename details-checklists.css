@@ -38,3 +38,5 @@
 
 
 .details-skipped { text-decoration:line-through; opacity:.65; color:#866077; }.details-skip-label { color:#866077; font-style:italic; }.details-cross-button[aria-pressed=true] { background:#ead7e5; }
+
+.details-arrival { padding:16px; margin:16px 0 22px; border:1px solid #bda9d1; border-radius:18px; background:linear-gradient(135deg,#f6f1ffcc,#ecf7ffcc); }.details-arrival-label { color:#71608b; font-size:.85rem; }.details-closing-heading { margin:18px 0 10px; }
