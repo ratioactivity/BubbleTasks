@@ -36,7 +36,7 @@ const request=(body={date},token='valid-owner',origin='https://ratioactivity.git
  delete env.NOTION_OWNER_USER_ID;assert.equal((await request()).status,503);env.NOTION_OWNER_USER_ID=owner;
  assert.equal((await request({date:'2026-02-30'})).status,400);
  let r=await request();assert.equal(r.status,200);let result=await r.json();assert.equal(result.revision,'v1');
- const daily=[...pages.values()].find(p=>p.parent.data_source_id===DAILY);assert(daily);assert.equal(daily.properties['Average Mood'].number,6);assert.equal(daily.properties['Average Pain'].number,6);assert.equal(daily.properties['Mood Color'].select.name,'Mint');assert.equal(daily.properties['Song of the Day'].title[0].text.content,'Dreamboat Annie');assert.equal([...pages.values()].filter(p=>p.parent.data_source_id===READINGS&&!p.archived).length,4);assert.equal([...pages.values()].filter(p=>p.parent.data_source_id===ARTISTS).length,1);
+ const daily=[...pages.values()].find(p=>p.parent.data_source_id===DAILY);assert(daily);assert.equal(daily.properties['Average Mood'].number,6);assert.equal(daily.properties['Peak Mood'].number,8);assert.equal(daily.properties['Average Pain'].number,6);assert.equal(daily.properties['Mood Color'].select.name,'Mint');assert.equal(daily.properties['Song of the Day'].title[0].text.content,'Dreamboat Annie');assert.equal([...pages.values()].filter(p=>p.parent.data_source_id===READINGS&&!p.archived).length,4);assert.equal([...pages.values()].filter(p=>p.parent.data_source_id===ARTISTS).length,1);
  const allReading=[...pages.values()].find(p=>p.parent.data_source_id===READINGS&&plain(p.properties['Entry Key'].rich_text).endsWith(':m1'));assert.equal(allReading.properties.Timestamp.date.start,date);assert(plain(allReading.properties.Notes.rich_text).includes('All day'));const sporadicReading=[...pages.values()].find(p=>p.parent.data_source_id===READINGS&&plain(p.properties['Entry Key'].rich_text).endsWith(':p1'));assert(plain(sporadicReading.properties.Notes.rich_text).includes('Sporadic'));
  let library=await request({action:'artists'});assert.equal(library.status,200);assert.equal((await library.json()).artists[0].name,'Heart');
  const artist=[...pages.values()].find(p=>p.parent.data_source_id===ARTISTS);artist.properties.Genres={multi_select:[{name:'Imported Genre'}]};tracker.artists[0].genres=[];
@@ -54,6 +54,9 @@ const request=(body={date},token='valid-owner',origin='https://ratioactivity.git
  tracker.days[date].revision='rounding';r=await request();assert.equal(r.status,200);
  assert.equal(daily.properties['Average Mood'].number,5.7);assert.equal(daily.properties['Average Pain'].number,3.3);
  assert.equal(M.mean(tracker.days[date].mood),17/3);assert.equal(M.mean(tracker.days[date].pain),10/3);
+ tracker.days[date].mood=[];tracker.days[date].revision='no-mood';r=await request();assert.equal(r.status,200);assert.equal(daily.properties['Peak Mood'].number,null);
+ tracker.days[date].mood=[{id:'m4',time:'2026-10-31T21:00:00Z',rating:3,note:''}];tracker.days[date].revision='lower-peak';r=await request();assert.equal(r.status,200);assert.equal(daily.properties['Peak Mood'].number,3);
  console.log('PASS: owner-only auth, fail-closed config, canonical online reads, artist reuse, idempotent daily/reading upserts, averages, deleted readings, preserved user blocks, concurrent leases, and retry after Notion failure. All services mocked.');
 })().catch(e=>{console.error(e);process.exit(1)});
+
 

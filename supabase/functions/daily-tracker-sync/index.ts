@@ -193,7 +193,7 @@ Deno.serve(async req=>{
       'Song of the Day':ttl(day.music.title||date),Date:dt(date),'Log Key':rt(key),
       'Song Artists':{relation:artistPages.map(id=>({id}))},'Song Genres':multi(day.music.genres===null?inheritedGenres:day.music.genres),
       'Bed Time':dt(day.sleep.bedAt),'Wake Time':dt(day.sleep.wakeAt),
-      'Average Mood':num(rounded(MODEL.mean(day.mood))),'Average Pain':num(rounded(MODEL.mean(day.pain))),'Peak Pain':num(day.pain.length?Math.max(...day.pain.map(e=>e.rating)):null),
+      'Average Mood':num(rounded(MODEL.mean(day.mood))),'Peak Mood':num(day.mood.length?Math.max(...day.mood.map(e=>e.rating)):null),'Average Pain':num(rounded(MODEL.mean(day.pain))),'Peak Pain':num(day.pain.length?Math.max(...day.pain.map(e=>e.rating)):null),
       'Mood Color':sel(MODEL.moodBand(day)),Symptoms:multi(day.symptoms.map(e=>e.name)),'Symptom Areas':multi(day.symptoms.map(e=>e.area)),
       Menstruating:sel(day.cycle.menstruating===null?null:day.cycle.menstruating?'Yes':'No'),Flow:sel(day.cycle.menstruating===true?day.cycle.flow:null),'Cycle Notes':rt(day.cycle.note),
       Activities:multi(day.activities),Hyperfixations:multi(day.focus.map(e=>e.name)),'On My Mind':multi(day.focus.filter(e=>e.onMind).map(e=>e.name)),'Worked On':multi(day.focus.filter(e=>e.worked).map(e=>e.name)),
