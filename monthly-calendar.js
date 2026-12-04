@@ -128,6 +128,7 @@
           bubble.style.setProperty('--event-color','#aecdec');bubble.append(node('small','',done?'Completed task':'Task due'),node('strong','',task.title));
           cell.appendChild(bubble);
         });
+        if(!showLogs&&date.getDay()===0){const goals=window.BubbleTasksWeekly?.miniGoals(dateKey);if(goals)cell.append(goals);}
         grid.appendChild(cell);
       }
       scroll.appendChild(grid);board.appendChild(scroll);

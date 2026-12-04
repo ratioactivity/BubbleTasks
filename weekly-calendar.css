@@ -5,3 +5,15 @@
 .weekly-dialog { border:1px solid #bda5ce; border-radius:19px; background:#fbf1fc; color:#354568; padding:20px; width:min(500px,calc(100vw - 24px)); }.weekly-dialog::backdrop { background:#30243f88; }.weekly-dialog form { display:grid; gap:12px; }.weekly-dialog h2 { color:#6b5582; text-shadow:none; font-size:1.8rem; }.weekly-dialog label { display:grid; gap:6px; }.calendar-weekly :focus-visible,.weekly-dialog :focus-visible { outline:2px solid #8065a9; outline-offset:2px; }
 @media(max-width:700px) { .weekly-stats { grid-template-columns:1fr; gap:8px; }.weekly-columns { grid-template-columns:1fr; }.weekly-card { padding:14px; }.calendar-content-toggle button { padding:8px 10px; font-size:.9rem; } }
 .calendar-weekly input::placeholder { color:#82758c; opacity:1; }
+
+/* Secondary Sunday checklist: bounded content keeps calendar row heights stable. */
+.calendar-mini-goals { margin-top:8px; padding:6px 7px; min-width:0; border:1px solid #d7d3dd; border-radius:9px; background:#eeedf280; color:#85818f; font-size:.8rem; line-height:1.3; }
+.calendar-mini-goals-title { display:block; font-size:.78rem; font-weight:normal; margin-bottom:3px; color:#898392; }
+.calendar-mini-goals-list { max-height:104px; overflow:auto; scrollbar-width:thin; scrollbar-color:#d3cddc transparent; }
+.calendar-day:has(.calendar-event,.calendar-task,.google-calendar-event) .calendar-mini-goals-list { max-height:72px; }
+.calendar-mini-goals label { display:flex; align-items:flex-start; gap:5px; min-width:0; padding:3px 0; cursor:pointer; }
+.calendar-mini-goals input { appearance:auto; width:14px; height:14px; flex:0 0 14px; margin:1px 0 0; accent-color:#aaa1b8; cursor:pointer; }
+.calendar-mini-goals span { overflow-wrap:anywhere; min-width:0; }
+.calendar-mini-goals .is-complete span { text-decoration:line-through; color:#a49da9; }
+.calendar-mini-goals :focus-visible { outline:2px solid #8a739e; outline-offset:2px; }
+.calendar-mini-goals .weekly-feedback { margin:2px 0; font-size:.8rem; }
