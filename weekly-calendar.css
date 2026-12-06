@@ -32,3 +32,14 @@
 .weekly-plan-add { display:flex; gap:4px; margin-top:9px; }.calendar-weekly .weekly-plan-add input { width:0; flex:1 1 0; min-width:0; padding:6px; font-size:.85rem; }.calendar-weekly .weekly-plan-add button { min-height:32px; min-width:28px; padding:3px 6px; }
 .weekly-planner .weekly-feedback { font-size:.8rem; overflow-wrap:anywhere; }.weekly-planner .weekly-feedback:empty { display:none; }
 @media(max-width:600px) { .weekly-planner { padding:10px; }.weekly-planner-row { grid-template-columns:repeat(7,minmax(150px,1fr)); min-width:1050px; } }
+
+/* Shared bands align events above plans and keep every quick-add field on the bottom line. */
+.weekly-planner-day { display:flex; flex-direction:column; }
+.weekly-planner-events,.weekly-planner-items { min-width:0; }
+.weekly-planner-items { margin-bottom:9px; }
+.weekly-plan-add { margin-top:auto; }
+@supports(grid-template-rows:subgrid) {
+ .weekly-planner-row { grid-template-rows:auto auto minmax(0,1fr) auto auto; }
+ .weekly-planner-day { display:grid; grid-row:1 / span 5; grid-template-rows:subgrid; }
+ .weekly-plan-add { align-self:end; }
+}
