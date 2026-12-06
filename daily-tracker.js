@@ -40,9 +40,9 @@
     function enter(){
       if(window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())return;
       if(notes&&!notes.hidden)notesButton.click();
-      showing=true;sessionStorage.setItem(VIEW,'true');apply();render();
+      showing=true;sessionStorage.setItem(VIEW,'true');apply();render();window.dispatchEvent(new Event('bubbletasks-daily-view-changed'));
     }
-    function leave(){if(!confirmLeave())return false;showing=false;sessionStorage.setItem(VIEW,'false');dirtyForms.clear();apply();return true;}
+    function leave(){if(!confirmLeave())return false;showing=false;sessionStorage.setItem(VIEW,'false');dirtyForms.clear();apply();window.dispatchEvent(new Event('bubbletasks-daily-view-changed'));return true;}
     function apply(){
       view.hidden=!showing;dayButton.setAttribute('aria-pressed',String(showing));
       if(showing){board.hidden=true;taskForm.hidden=true;if(notes)notes.hidden=true;if(layout.textContent!=='Layout: day')layout.textContent='Layout: day';}
@@ -89,8 +89,19 @@
       const actions=el('div','day-actions'),cancel=btn('Cancel',()=>{if(!dialogDirty||confirm('Discard this unsaved entry?'))dialog.close();}),submit=el('button','day-primary','Save entry');submit.type='submit';actions.append(cancel,submit);
       const handlers=build(form,error)||{};
       form.append(error,actions);form.addEventListener('submit',event=>{event.preventDefault();if(handlers.submit?.()!==false){dialogDirty=false;dialog.close();if(!dirtyForms.size)render();}});
-      if(handlers.remove){actions.prepend(btn('Delete entry',()=>{if(confirm('Delete this entry?')&&handlers.remove()!==false){dialogDirty=false;dialog.close();if(!dirtyForms.size)render();}},'day-delete'));}
+      if(handlers.remove){actions.prepend(btn('Delete entry',()=>{if(confirm(handlers.removePrompt||'Delete this entry?')&&handlers.remove()!==false){dialogDirty=false;dialog.close();if(!dirtyForms.size)render();}},'day-delete'));}
       dialogDirty=false;dialog.showModal();form.querySelector('input,textarea,button')?.focus();
+    }
+    function workHours(){
+      const W=window.BubbleTasksWorkPayModel,C=window.BubbleTasksCalculatorModel,work=current().work||{};
+      openDialog('Hours Worked',form=>{
+        const value=input('text',work.input||(work.minutes!==null&&work.minutes!==undefined?C.hhmm(work.minutes):''),'Actual work hours'),overnight=input('checkbox','','Ends the next day');value.placeholder='4:34 or 5pm to 8pm';value.maxLength=100;value.required=true;overnight.checked=work.overnight===true;
+        const preview=el('p','day-help');function update(){try{const minutes=W.parse(value.value,overnight.checked);preview.textContent=C.hhmm(minutes)+' · '+(minutes/60).toFixed(2)+' hours';}catch{preview.textContent='Use hours:minutes or a start and end time.';}}value.addEventListener('input',update);overnight.addEventListener('change',update);update();
+        form.append(el('p','day-help','Total hours for this date. Replaces scheduled Details hours for this day. Enter 0:00 if you did not work.'),field('Actual work hours',value),field('Ends the next day (time ranges only)',overnight),preview);
+        const error=el('p','day-error');form.append(error);
+        return {submit:()=>{try{const minutes=W.parse(value.value,overnight.checked);if(!save(day=>day.work={minutes,input:value.value.trim(),overnight:overnight.checked}))return false;window.dispatchEvent(new Event('bubbletasks-paychecks-updated'));}catch(e){error.textContent=e.message;return false;}},...(work.minutes!==null&&work.minutes!==undefined?{removePrompt:'Clear actual hours for this date and use scheduled Details shifts instead?',remove:()=>{const ok=save(day=>day.work={minutes:null,input:'',overnight:false});if(ok)window.dispatchEvent(new Event('bubbletasks-paychecks-updated'));return ok;}}:{})};
+      });
+      const remove=dialog.querySelector('.day-delete');if(remove)remove.textContent='Use scheduled hours instead';
     }
     function reading(type,entry,initial,preset){
       openDialog((entry?'Edit ':'Log ')+(type==='mood'?'mood':type==='pain'?'pain':'symptom'),(form,error)=>{
@@ -242,8 +253,8 @@
         return {submit:()=>{if(tag.value.value.trim())values=M.tags([...values,tag.value.value]);return save((d,t)=>{const a=t.artists.find(a=>a.name.toLowerCase()===name.toLowerCase());if(a){a.genres=values;a.genresUpdatedAt=new Date().toISOString();}else t.artists.push({name,genres:values,genresUpdatedAt:new Date().toISOString()});for(const [key,oldDay] of Object.entries(t.days)){if(key!==selected&&oldDay.music.genres===null&&oldDay.music.artists.some(v=>v.toLowerCase()===name.toLowerCase())){oldDay.revision=identifier();oldDay.updatedAt=new Date().toISOString();}}});}};
       });
     }
-    window.BubbleTasksDaily={openDate(date){if(!M.validDate(date)||(window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())||(window.BubbleTasksWorkspace&&!window.BubbleTasksWorkspace.canOpen('daily'))||!confirmLeave())return false;if(!showing)document.querySelector('[data-page=daily]')?.click();if(!showing)return false;navigate(date);return true;}};
-    function navigate(date){if(!M.validDate(date)||!confirmLeave())return;selected=date;dirtyForms.clear();sessionStorage.setItem(DATE,date);render();}
+    window.BubbleTasksDaily={getGoogleRange(){if(!showing||window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())return null;const C=window.BubbleTasksCalculatorModel,start=C.sunday(selected),end=new Date(start+'T00:00:00');end.setDate(end.getDate()+7);return {start:new Date(start+'T00:00:00').toISOString(),end:end.toISOString(),key:'tracker-work:'+start};},openDate(date){if(!M.validDate(date)||(window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())||(window.BubbleTasksWorkspace&&!window.BubbleTasksWorkspace.canOpen('daily'))||!confirmLeave())return false;if(!showing)document.querySelector('[data-page=daily]')?.click();if(!showing)return false;navigate(date);return true;}};
+    function navigate(date){if(!M.validDate(date)||!confirmLeave())return;selected=date;dirtyForms.clear();sessionStorage.setItem(DATE,date);render();window.dispatchEvent(new Event('bubbletasks-daily-view-changed'));}
     function summaryContent(d){
       const body=el('div','day-summary-body'),intro=el('header','day-summary-intro');
       intro.append(el('h3','',d.music.title||'Daily Overview'),el('p','',new Date(selected+'T12:00:00').toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})));body.append(intro);
@@ -286,10 +297,13 @@
       const agenda=widget('Tasks & Events','Your scheduled events and due tasks.');
       const data=read();
       const due=[...(data.tasks||[]),...(data.archived||[])].filter(t=>t.dueDate===selected).sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0));
-      const events=(data.calendarEvents||[]).filter(e=>e.date===selected).map(e=>(e.allDay?'All day':e.startTime?clock(selected+'T'+e.startTime)+(e.endTime?' – '+clock(selected+'T'+e.endTime):''):'')+' · '+e.title);
+      const events=(data.calendarEvents||[]).filter(e=>e.date===selected).map(e=>({work:window.BubbleTasksWorkPayModel.isDetails(e),text:(e.allDay?'All day':e.startTime?clock(selected+'T'+e.startTime)+(e.endTime?' – '+clock(selected+'T'+e.endTime):''):'')+' · '+e.title}));
       const uid=window.BubbleTasksCloud?.getUserId();
-      for(const e of data.googleEventImports||[]){if(e.userId!==uid)continue;const start=e.start?.date,end=e.end?.date,dayStart=new Date(selected+'T00:00:00'),dayEnd=new Date(selected+'T00:00:00');dayEnd.setDate(dayEnd.getDate()+1);const from=new Date(e.start?.dateTime),until=new Date(e.end?.dateTime);if(start&&end?selected>=start&&selected<end:from<dayEnd&&until>dayStart)events.push((start?'All day':clock(e.start.dateTime)+(from<dayStart?' ('+from.toLocaleDateString([],{month:'short',day:'numeric'})+')':'')+' – '+clock(e.end.dateTime)+(until>=dayEnd?' ('+until.toLocaleDateString([],{month:'short',day:'numeric'})+')':''))+' · '+e.title);}
-      for(const line of [...events,...due.map(t=>t.title+' · '+t.status)])agenda.append(el('p','day-schedule-line',line));
+      for(const e of data.googleEventImports||[]){if(e.userId!==uid)continue;const start=e.start?.date,end=e.end?.date,dayStart=new Date(selected+'T00:00:00'),dayEnd=new Date(selected+'T00:00:00');dayEnd.setDate(dayEnd.getDate()+1);const from=new Date(e.start?.dateTime),until=new Date(e.end?.dateTime);if(start&&end?selected>=start&&selected<end:from<dayEnd&&until>dayStart)events.push({work:window.BubbleTasksWorkPayModel.isDetails(e),text:(start?'All day':clock(e.start.dateTime)+(from<dayStart?' ('+from.toLocaleDateString([],{month:'short',day:'numeric'})+')':'')+' – '+clock(e.end.dateTime)+(until>=dayEnd?' ('+until.toLocaleDateString([],{month:'short',day:'numeric'})+')':''))+' · '+e.title});}
+      for(const event of events){if(event.work){const actual=d.work?.minutes,button=btn(event.text+(actual!==null&&actual!==undefined?' · Actual '+window.BubbleTasksCalculatorModel.hhmm(actual):' · Enter hours'),workHours,'day-schedule-line day-work-hours');button.setAttribute('aria-label','Enter work hours for '+selected);agenda.append(button);}else agenda.append(el('p','day-schedule-line',event.text));}
+      for(const t of due)agenda.append(el('p','day-schedule-line',t.title+' · '+t.status));
+      if(!events.some(e=>e.work))agenda.append(btn(d.work?.minutes!==null&&d.work?.minutes!==undefined?'Details · Actual '+window.BubbleTasksCalculatorModel.hhmm(d.work.minutes):'+ Log work hours',workHours,'day-work-hours'));
+      const workweek=window.BubbleTasksWorkPayModel.week(data,uid,selected);if(workweek.available){const total=btn('This week: '+window.BubbleTasksCalculatorModel.hhmm(workweek.minutes)+' hours · Estimated pay '+(workweek.totals.net/100).toLocaleString([],{style:'currency',currency:'USD'})+(workweek.scheduledMinutes?' · includes scheduled shifts':''),()=>window.BubbleTasksWorkPay.openWeek(selected),'day-work-week');agenda.append(total);}
       if(!events.length&&!due.length)agenda.append(el('p','day-help','Nothing scheduled for this date.'));
       view.append(agenda);const grid=el('div','day-grid');view.append(grid);
       const music=widget('Song of the Day','Choose an artist to fill in their saved genres.');

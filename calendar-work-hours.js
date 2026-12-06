@@ -23,7 +23,8 @@
     if(active)total+=active[1]-active[0];return Math.round(total/60000);
   }
   const duration=minutes=>{const h=Math.floor(minutes/60),m=minutes%60;return h+'h'+(m?' '+m+'m':'');};
-  if(typeof module!=='undefined'&&module.exports)module.exports={minutesForWeek,duration};
+  globalThis.BubbleTasksWorkHours={minutesForWeek,duration};
+  if(typeof module!=='undefined'&&module.exports)module.exports=globalThis.BubbleTasksWorkHours;
   if(typeof document==='undefined')return;
   window.addEventListener('DOMContentLoaded',()=>{
     const board=document.getElementById('boardContainer');if(!board)return;
@@ -36,12 +37,12 @@
         if(!validDate(cell.dataset.date))continue;
         const end=new Date(cell.dataset.date+'T00:00:00');if(end.getDay()!==6)continue;
         end.setDate(end.getDate()+1);const start=new Date(+end);start.setDate(start.getDate()-7);
-        const minutes=minutesForWeek(start,end,data,user),text='Work: '+duration(minutes);
+        const projection=window.BubbleTasksWorkPayModel?.week(data,user,window.BubbleTasksCalculatorModel.dateKey(start),window.BubbleTasksPersonal?.isEnabled()===true),minutes=projection?projection.minutes:minutesForWeek(start,end,data,user),text='Work: '+duration(minutes);
         let badge=cell.querySelector('.calendar-week-hours');
         if(!badge){badge=document.createElement('span');badge.className='calendar-week-hours';cell.append(badge);}
         cell.classList.add('has-weekly-hours');if(badge.textContent!==text)badge.textContent=text;
         const saturday=new Date(+end);saturday.setDate(saturday.getDate()-1);
-        badge.title='Saved timed Details events · '+format(start)+' – '+format(saturday)+' · overlapping time counted once';
+        badge.title='Actual hours when entered; otherwise saved Details shifts · '+format(start)+' – '+format(saturday)+' · overlapping time counted once';
         badge.setAttribute('aria-label','Work hours for '+format(start)+' through '+format(saturday)+': '+duration(minutes));
       }
     }

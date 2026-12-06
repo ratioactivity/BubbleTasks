@@ -1,0 +1,7 @@
+.daily-view .day-work-hours { display:block; width:100%; text-align:left; color:#43516e; font:inherit; padding:10px 12px; border:1px solid #b9a6ce; border-radius:12px; background:linear-gradient(135deg,#ecf1fb,#e8e0f3); cursor:pointer; }
+.day-work-week { display:block; margin-top:8px; padding:7px 10px; font:inherit; font-size:.9rem; color:#67577e; background:#ffffff65; border:1px solid #b9a6ce60; border-radius:10px; text-align:left; }
+.work-pay-dialog { width:min(520px,calc(100vw - 24px)); max-height:85dvh; box-sizing:border-box; overflow:auto; padding:22px; border:1px solid #bca7cf; border-radius:22px; background:linear-gradient(135deg,#edf5fb,#f5e9f8); color:#43516f; }
+.work-pay-dialog::backdrop { background:#3f354b65; }.work-pay-dialog h2 { color:#67567f; text-shadow:none; font-size:2rem; }
+.work-pay-help { color:#86768e; font-size:.88rem; line-height:1.4; }.work-pay-dialog table { border-collapse:collapse; width:100%; margin:14px 0; }.work-pay-dialog th,.work-pay-dialog td { text-align:left; padding:7px 4px; border-bottom:1px solid #c9b9d650; }
+.work-pay-total { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; margin:8px 0; }.work-pay-dialog button { font:inherit; padding:9px 18px; background:#7b639c; color:white; border-radius:12px; }
+.day-work-hours:focus-visible,.day-work-week:focus-visible,.work-pay-dialog :focus-visible { outline:2px solid #80659c; outline-offset:2px; }

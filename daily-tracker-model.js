@@ -13,11 +13,12 @@
   const sleepHours=day=>{const a=day.sleep?.bed,b=day.sleep?.wake;if(!localTime(a)||!localTime(b))return null;const hours=((day.sleep.bedAt&&day.sleep.wakeAt)?(new Date(day.sleep.wakeAt)-new Date(day.sleep.bedAt)):(new Date(b)-new Date(a)))/3600000;return hours>=0&&hours<=48?hours:null;};
   const moodColor=day=>{const avg=mean(day.mood);return avg===null?'#eee8f7':COLORS[Math.max(0,Math.min(9,Math.round(avg)-1))];};
   const moodBand=day=>{const m=mean(day.mood);return m===null?null:m<2.5?'Purple':m<4.5?'Blue':m<6.5?'Mint':m<7.5?'Yellow':m<9.5?'Peach':'Pink';};
-  function emptyDay(){return {revision:'',updatedAt:'',timezone:'',sleep:{bed:'',wake:'',bedAt:'',wakeAt:''},music:{title:'',artists:[],genres:null},mood:[],pain:[],symptoms:[],cycle:{menstruating:null,flow:'',note:''},reproduction:[],activities:[],focus:[],watching:[],meals:[],learned:[],notes:''};}
+  function emptyDay(){return {revision:'',updatedAt:'',timezone:'',work:{minutes:null,input:'',overnight:false},sleep:{bed:'',wake:'',bedAt:'',wakeAt:''},music:{title:'',artists:[],genres:null},mood:[],pain:[],symptoms:[],cycle:{menstruating:null,flow:'',note:''},reproduction:[],activities:[],focus:[],watching:[],meals:[],learned:[],notes:''};}
   function day(value){
     const v=value&&typeof value==='object'?value:{}, d=emptyDay();
     d.revision=text(v.revision,100);d.updatedAt=iso(v.updatedAt);d.timezone=text(v.timezone,100);
     d.sleep={bed:localTime(v.sleep?.bed)?v.sleep.bed:'',wake:localTime(v.sleep?.wake)?v.sleep.wake:'',bedAt:iso(v.sleep?.bedAt),wakeAt:iso(v.sleep?.wakeAt)};
+    d.work={minutes:Number.isInteger(v.work?.minutes)&&v.work.minutes>=0&&v.work.minutes<=1440?v.work.minutes:null,input:text(v.work?.input,100),overnight:v.work?.overnight===true};
     d.music={title:text(v.music?.title,200),artists:tags(v.music?.artists),genres:v.music?.genres===null||v.music?.genres===undefined?null:tags(v.music.genres)};
     for(const type of ['mood','pain'])d[type]=(Array.isArray(v[type])?v[type]:[]).slice(0,300).filter(e=>e&&text(e.id,100)&&iso(e.time)&&rating(e.rating)!==null).map(e=>({id:text(e.id,100),time:iso(e.time),timeMode:['allDay','sporadic'].includes(e.timeMode)?e.timeMode:'specific',rating:rating(e.rating),note:text(e.note)}));
     d.symptoms=(Array.isArray(v.symptoms)?v.symptoms:[]).slice(0,300).filter(e=>e&&text(e.id,100)&&text(e.name,100)&&iso(e.time)).map(e=>({id:text(e.id,100),time:iso(e.time),timeMode:['allDay','sporadic'].includes(e.timeMode)?e.timeMode:'specific',name:text(e.name,100),area:AREAS.includes(e.area)?e.area:'Misc.',rating:rating(e.rating),note:text(e.note)}));
@@ -73,6 +74,7 @@
     add('Artist(s)',d.music.artists.join(', '));add('Song genres',genres(d,t).join(', '));
     add('Bed time',d.sleep.bed);add('Wake time',d.sleep.wake);const hours=sleepHours(d);add('Hours slept',hours===null?null:Math.round(hours*100)/100);
     add('Average mood',mean(d.mood)?.toFixed(1));add('Average pain',mean(d.pain)?.toFixed(1));add('Peak pain',d.pain.length?Math.max(...d.pain.map(e=>e.rating)):null);
+    if(d.work?.minutes!==null&&d.work?.minutes!==undefined)add('Work hours',Math.floor(d.work.minutes/60)+'h '+d.work.minutes%60+'m (actual)');
     for(const kind of ['mood','pain'])for(const e of d[kind])add(kind==='mood'?'Mood reading':'Pain reading',readingTime(e)+' · '+e.rating+'/10'+(e.note?' · '+e.note:''));
     for(const e of d.symptoms)add('Symptom',readingTime(e)+' · '+e.area+' · '+e.name+(e.rating?' · '+e.rating+'/10':'')+(e.note?' · '+e.note:''));
     add('Menstruating',d.cycle.menstruating===null?null:d.cycle.menstruating?'Yes':'No');

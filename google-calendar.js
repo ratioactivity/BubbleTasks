@@ -52,14 +52,14 @@ window.addEventListener('DOMContentLoaded', () => {
     [connect,refresh,disconnect].forEach(button => { button.disabled = busy; });
   };
   const range = () => {
-    const scheduleRange=window.BubbleTasksSchedule?.getGoogleRange();if(scheduleRange)return scheduleRange;const weeklyRange=window.BubbleTasksWeekly?.getGoogleRange();if(weeklyRange)return weeklyRange;
+    const dailyRange=window.BubbleTasksDaily?.getGoogleRange();if(dailyRange)return dailyRange;const scheduleRange=window.BubbleTasksSchedule?.getGoogleRange();if(scheduleRange)return scheduleRange;const weeklyRange=window.BubbleTasksWeekly?.getGoogleRange();if(weeklyRange)return weeklyRange;
     if (!board.classList.contains('calendar')||board.dataset.calendarMode==='logs') return null;
     const cells = [...board.querySelectorAll('.calendar-day[data-date]')];
     if (!cells.length) return null;
     const date = (value) => { const [y,m,d] = value.split('-').map(Number); return new Date(y,m-1,d); };
     const start = date(cells[0].dataset.date), end = date(cells.at(-1).dataset.date);
-    end.setDate(end.getDate()+1);
-    return {start:start.toISOString(), end:end.toISOString(), key:cells[0].dataset.date+':'+cells.at(-1).dataset.date};
+    end.setDate(end.getDate()+1);start.setDate(start.getDate()-7);
+    return {start:start.toISOString(), end:end.toISOString(), key:'payroll:'+cells[0].dataset.date+':'+cells.at(-1).dataset.date};
   };
   const request = async (body, version) => {
     const token = await cloud.getAccessToken();
@@ -239,6 +239,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if(user)checkConnection();else message('Sign in to BubbleTasks to connect Google Calendar.');
   });
   window.addEventListener('bubbletasks-schedule-view-changed',schedule);
+  window.addEventListener('bubbletasks-daily-view-changed',schedule);
   new MutationObserver(schedule).observe(board,{childList:true});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(!connected)checkConnection();else loadEvents();}});
   window.addEventListener('online',()=>connected?loadEvents(true):checkConnection());
