@@ -19,8 +19,8 @@
    if(actual!==null)actualMinutes+=actual;else scheduledMinutes+=scheduled;
    days.push({date,actual,scheduled,minutes:actual??scheduled,source:actual!==null?'Actual':'Scheduled'});
   }
-  const savedTax=C.normalize(data.calculators).settings.tax,tax=savedTax>=0&&savedTax<=100?savedTax:7.65,minutes=actualMinutes+scheduledMinutes;
-  return {week:start,end:shift(start,6),payDate:C.payDate(start),minutes,actualMinutes,scheduledMinutes,rate:15,tax,days,available:days.some(d=>d.actual!==null||d.scheduled>0),totals:C.estimate({minutes,rate:15,tax})};
+  const calculator=C.normalize(data.calculators),deductions=calculator.workDeductions[start]||[],savedTax=calculator.settings.tax,tax=savedTax>=0&&savedTax<=100?savedTax:7.65,minutes=actualMinutes+scheduledMinutes;
+  return {week:start,end:shift(start,6),payDate:C.payDate(start),minutes,actualMinutes,scheduledMinutes,rate:15,tax,deductions,days,available:deductions.length>0||days.some(d=>d.actual!==null||d.scheduled>0),totals:C.estimate({minutes,rate:15,tax,deductions})};
  }
  const forPayDate=(data,userId,date,includeActual=true)=>{if(!C.validDate(date)||new Date(date+'T12:00:00').getDay()!==3)return null;const result=week(data,userId,shift(date,-10),includeActual);return result.available?result:null;};
  const api={parse,week,forPayDate,isDetails};globalThis.BubbleTasksWorkPayModel=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;

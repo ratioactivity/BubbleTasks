@@ -9,3 +9,7 @@ const normalized=D.day({work:{minutes:274,input:'4:34',overnight:false}});assert
 const night={calendarEvents:[shift('2026-11-28','22:00','02:00')],dailyTracker:{days:{'2026-11-28':{work:{minutes:180}}}}};assert.equal(W.week(night,null,'2026-11-28').minutes,180);assert.equal(W.week(night,null,'2026-11-29').minutes,0);delete night.dailyTracker;assert.equal(W.week(night,null,'2026-11-28').minutes,240);
 assert.equal(W.week({},null,'2026-12-31').payDate,'2027-01-06');data.calculators={settings:{tax:10}};assert.equal(W.week(data,'owner','2026-11-22').tax,10);
 console.log('PASS: work input parsing, actual/scheduled fallback, zero hours, overlapping copies, account filtering, payroll dates, taxes, overnight attribution and save round trips.');
+
+const payroll={...data,calculators:{...data.calculators,workDeductions:{'2026-11-22':[{id:'purchase',label:'Shampoo',amount:12.5}]}}};
+const normal=W.week(data,'owner','2026-11-22'),deducted=W.week(payroll,'owner','2026-11-22');assert.equal(deducted.totals.deductions,1250);assert.equal(deducted.totals.net,normal.totals.net-1250);assert.equal(W.week(payroll,'owner','2026-11-29').deductions.length,0);assert.deepEqual(C.normalize(JSON.parse(JSON.stringify(C.normalize(payroll.calculators)))).workDeductions,C.normalize(payroll.calculators).workDeductions);assert.equal(C.normalize({workDeductions:{'2026-11-23':[{id:'bad',amount:5}],'2026-11-22':[{id:'negative',amount:-2}]}}).workDeductions['2026-11-22'].length,0);
+console.log('PASS: week-scoped payroll deductions, cent rounding, validation and persistence.');

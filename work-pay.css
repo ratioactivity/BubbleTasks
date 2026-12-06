@@ -5,3 +5,11 @@
 .work-pay-help { color:#86768e; font-size:.88rem; line-height:1.4; }.work-pay-dialog table { border-collapse:collapse; width:100%; margin:14px 0; }.work-pay-dialog th,.work-pay-dialog td { text-align:left; padding:7px 4px; border-bottom:1px solid #c9b9d650; }
 .work-pay-total { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; margin:8px 0; }.work-pay-dialog button { font:inherit; padding:9px 18px; background:#7b639c; color:white; border-radius:12px; }
 .day-work-hours:focus-visible,.day-work-week:focus-visible,.work-pay-dialog :focus-visible { outline:2px solid #80659c; outline-offset:2px; }
+.work-deductions { margin:16px 0; padding-top:12px; border-top:1px solid #c9b9d6; }
+.work-deductions h3 { color:#715c87; text-shadow:none; font-size:1.5rem; }
+.work-deduction-row { display:grid; grid-template-columns:minmax(0,1fr) 100px 32px; gap:6px; margin:7px 0; }
+.work-deduction-row input { width:100%; min-width:0; box-sizing:border-box; padding:8px; border:1px solid #baa6cd; border-radius:10px; background:#fffafd; color:#43516f; font:inherit; }
+.work-pay-dialog .work-deduction-row button { padding:0; min-width:32px; }
+.work-deductions > button { margin:5px 7px 0 0; }
+@media(max-width:430px) { .work-deduction-row { grid-template-columns:minmax(0,1fr) 80px 30px; gap:4px; }.work-deduction-row input { padding:7px 5px; } }
+.calendar-payday strong[role=button] { cursor:pointer; }
