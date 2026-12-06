@@ -7,13 +7,13 @@
   const BACKUP_OPTION = 'bubbletasks_cloud_download_backup_v1';
   const OWNER = 'bubbletasks_cloud_owner_v1';
   const META = 'bubbletasks_cloud_meta_v1:';
-  const FIELDS = ['tasks', 'archived', 'bored', 'completions', 'agenda', 'storyDetails', 'calendarEvents', 'googleEventCategories', 'quickLinks', 'weeklyGoals', 'detailsInventory', 'calculators', 'notes', 'googleEventImports', 'dailyTracker', 'bubblemarks', 'dailySchedule', 'detailsChecklists', 'watchlist', 'personalFeatures', 'calendarEventExtras', 'customCategoryLabel'];
+  const FIELDS = ['tasks', 'archived', 'bored', 'completions', 'agenda', 'storyDetails', 'calendarEvents', 'googleEventCategories', 'quickLinks', 'weeklyGoals', 'weeklyPlans', 'detailsInventory', 'calculators', 'notes', 'googleEventImports', 'dailyTracker', 'bubblemarks', 'dailySchedule', 'detailsChecklists', 'watchlist', 'personalFeatures', 'calendarEventExtras', 'customCategoryLabel'];
   const rawSet = Storage.prototype.setItem;
   const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
   const write = (key, value) => rawSet.call(localStorage, key, JSON.stringify(value));
   const stable = (v) => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
     ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
-  const snapshotOf = local => Object.fromEntries(FIELDS.map(k => [k, local[k] ?? (k==='customCategoryLabel'?'':['agenda','storyDetails','googleEventCategories','dailyTracker','bubblemarks','detailsChecklists','watchlist','personalFeatures','calendarEventExtras','calculators','weeklyGoals','detailsInventory'].includes(k) ? {} : [])]));
+  const snapshotOf = local => Object.fromEntries(FIELDS.map(k => [k, local[k] ?? (k==='customCategoryLabel'?'':['agenda','storyDetails','googleEventCategories','dailyTracker','bubblemarks','detailsChecklists','watchlist','personalFeatures','calendarEventExtras','calculators','weeklyGoals', 'weeklyPlans','detailsInventory'].includes(k) ? {} : [])]));
   const snapshot = () => snapshotOf(read(SAVE)||{});
   const valid = (data) => data && typeof data === 'object' && !Array.isArray(data)
     && ['tasks','archived','bored','completions'].every(k => Array.isArray(data[k]))
@@ -29,6 +29,7 @@
     && (data.dailySchedule === undefined || Array.isArray(data.dailySchedule))
     && (data.detailsInventory === undefined || (data.detailsInventory && typeof data.detailsInventory==='object' && !Array.isArray(data.detailsInventory)))
     && (data.weeklyGoals === undefined || (data.weeklyGoals && typeof data.weeklyGoals==='object' && !Array.isArray(data.weeklyGoals)))
+    && (data.weeklyPlans === undefined || (data.weeklyPlans && typeof data.weeklyPlans==='object' && !Array.isArray(data.weeklyPlans)))
     && (data.calculators === undefined || (data.calculators && typeof data.calculators==='object' && !Array.isArray(data.calculators)))
     && (data.quickLinks === undefined || Array.isArray(data.quickLinks))
     && (data.notes === undefined || Array.isArray(data.notes))

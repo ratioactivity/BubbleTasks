@@ -17,3 +17,18 @@
 .calendar-mini-goals .is-complete span { text-decoration:line-through; color:#a49da9; }
 .calendar-mini-goals :focus-visible { outline:2px solid #8a739e; outline-offset:2px; }
 .calendar-mini-goals .weekly-feedback { margin:2px 0; font-size:.8rem; }
+
+.weekly-planner { min-width:0; padding:14px; border:1px solid #bfaacc; border-radius:18px; background:linear-gradient(135deg,#e4f0faad,#eee4f5c9); }
+.weekly-planner > h3 { color:#6d5982; text-shadow:none; font-size:1.6rem; }
+.weekly-planner-scroll { min-width:0; overflow-x:auto; border:1px solid #ccb9dc; border-radius:13px; }
+.weekly-planner-row { display:grid; grid-template-columns:repeat(7,minmax(125px,1fr)); min-width:875px; align-items:stretch; }
+.weekly-planner-day { min-width:0; min-height:175px; padding:9px; background:#fffaffb5; border-right:1px solid #d9cce4; }
+.weekly-planner-day:last-child { border-right:0; }.weekly-planner-day.is-today { background:#eaf3ff; box-shadow:inset 0 0 0 2px #9c8fbd; }
+.weekly-planner-day h4 { margin:0 0 10px; color:#62517b; font-size:.95rem; }
+.weekly-planner-event { font-size:.78rem; color:#8a8095; line-height:1.35; padding:5px; margin:4px 0 8px; border-radius:7px; background:#e8e2ef80; overflow-wrap:anywhere; }
+.weekly-plan-item { padding:7px 0; border-bottom:1px solid #ddcfe740; }.weekly-plan-item label { display:flex; align-items:flex-start; gap:5px; font-size:.9rem; line-height:1.3; color:#5c5271; overflow-wrap:anywhere; }
+.calendar-weekly .weekly-plan-item input { width:16px; height:16px; min-width:16px; margin:1px 0 0; padding:0; accent-color:#8b73aa; }
+.weekly-plan-actions { display:flex; justify-content:flex-end; gap:4px; margin-top:3px; }.calendar-weekly .weekly-plan-actions button { font-size:.7rem; min-height:26px; padding:2px 6px; border:0; background:transparent; color:#a18da9; }
+.weekly-plan-add { display:flex; gap:4px; margin-top:9px; }.calendar-weekly .weekly-plan-add input { width:0; flex:1 1 0; min-width:0; padding:6px; font-size:.85rem; }.calendar-weekly .weekly-plan-add button { min-height:32px; min-width:28px; padding:3px 6px; }
+.weekly-planner .weekly-feedback { font-size:.8rem; overflow-wrap:anywhere; }.weekly-planner .weekly-feedback:empty { display:none; }
+@media(max-width:600px) { .weekly-planner { padding:10px; }.weekly-planner-row { grid-template-columns:repeat(7,minmax(150px,1fr)); min-width:1050px; } }

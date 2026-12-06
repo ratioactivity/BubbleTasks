@@ -174,6 +174,7 @@
         if(parsed.detailsInventory!==undefined)window.BubbleTasksWorkInventoryModel.validate(parsed.detailsInventory);
         if(parsed.detailsInventory!==undefined&&(!parsed.detailsInventory||typeof parsed.detailsInventory!=='object'||Array.isArray(parsed.detailsInventory)))throw new Error('Invalid stock inventory');
         if(parsed.weeklyGoals!==undefined&&(!parsed.weeklyGoals||typeof parsed.weeklyGoals!=='object'||Array.isArray(parsed.weeklyGoals)))throw new Error('Invalid weekly goals');
+        if(parsed.weeklyPlans!==undefined&&(!parsed.weeklyPlans||typeof parsed.weeklyPlans!=='object'||Array.isArray(parsed.weeklyPlans)))throw new Error('Invalid weekly plans');
         if(parsed.quickLinks!==undefined&&!Array.isArray(parsed.quickLinks))throw new Error('Invalid quick links');
         if(parsed.notes!==undefined&&!Array.isArray(parsed.notes))throw new Error('Invalid notes');
         if(parsed.calendarEvents!==undefined){if(!Array.isArray(parsed.calendarEvents))throw new Error('Invalid events');events=normalize(parsed.calendarEvents);}

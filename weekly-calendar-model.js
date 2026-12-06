@@ -17,5 +17,6 @@
   return {start,end:shift(start,6),next:end,past,workMinutes:minutes(work),workCount:work.length,workUntimed:work.filter(e=>e.allDay||e.untimed).length,outsideMinutes:minutes(outside),outsideCount:outside.length,allDay:outside.filter(e=>e.allDay).length,untimed:outside.filter(e=>e.untimed).length,events:all.sort((a,b)=>a.start-b.start),health};
  }
  function goals(value){const result={};for(const [date,items]of Object.entries(value&&typeof value==='object'&&!Array.isArray(value)?value:{})){if(!valid(date)||week(date)!==date||!Array.isArray(items))continue;const seen=new Set();result[date]=items.filter(e=>e&&typeof e.id==='string'&&!seen.has(e.id)&&seen.add(e.id)&&typeof e.text==='string'&&e.text.trim()).map(e=>({id:e.id,text:e.text.trim().slice(0,1000),done:e.done===true}));}return result;}
- const api={key,valid,week,shift,union,summarize,goals};globalThis.BubbleTasksWeeklyModel=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ function plans(value){const result={};for(const [date,items]of Object.entries(value&&typeof value==='object'&&!Array.isArray(value)?value:{})){if(!valid(date)||!Array.isArray(items))continue;const seen=new Set();result[date]=items.filter(e=>e&&typeof e.id==='string'&&e.id&&!seen.has(e.id)&&seen.add(e.id)&&typeof e.text==='string'&&e.text.trim()).map(e=>({id:e.id,text:e.text.trim().slice(0,1000),done:e.done===true}));}return result;}
+ const api={key,valid,week,shift,union,summarize,goals,plans};globalThis.BubbleTasksWeeklyModel=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })();
