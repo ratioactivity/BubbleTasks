@@ -1,0 +1,10 @@
+.org-columns { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(250px,1fr); gap:22px; margin-top:16px; align-items:start; }.org-inputs { display:grid; gap:12px; min-width:0; }
+.org-inputs select { width:100%; min-width:0; padding:10px; border:1px solid #bda6d0; border-radius:10px; color:#354568; background:#fffafd; font:inherit; }
+.org-traits { border:1px solid #cfbddf; border-radius:14px; padding:12px; min-width:0; }.org-traits legend { color:#715982; padding:0 6px; }.org-trait-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.org-trait { display:flex; align-items:center; gap:8px; padding:8px; border:1px solid #d7cae4; border-radius:10px; background:#f5eef966; cursor:pointer; min-width:0; }.org-trait:has(:checked) { background:#e2d7ef; border-color:#ad95c5; }.org-trait input { flex:0 0 18px; accent-color:#80629f; }.org-trait > span { min-width:0; overflow-wrap:anywhere; }.org-trait small { display:block; margin-top:3px; font-size:.75rem; }
+.org-result { position:sticky; top:12px; padding:18px; border:1px solid #bca5ce; border-radius:18px; background:linear-gradient(135deg,#e5f0f9,#eee0f5); min-width:0; }.org-stat { display:flex; gap:8px; justify-content:space-between; align-items:center; }.org-stat strong { color:#715a8a; font-size:1.4rem; }.org-id { display:block; padding:12px; margin:16px 0 10px; border:1px solid #baa4ce; border-radius:12px; background:#fffafd; color:#65507e; font-size:1.15rem; overflow-wrap:anywhere; user-select:all; }.org-character { overflow-wrap:anywhere; }.org-rules { margin-top:18px; padding:14px; border:1px solid #d0bedf; border-radius:12px; color:#7b688b; font-size:.9rem; line-height:1.5; }.org-rules summary { cursor:pointer; }
+@media(max-width:850px) { .org-columns { grid-template-columns:1fr; }.org-result { position:static; grid-row:1; }.org-trait-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:420px) { .org-trait-grid { grid-template-columns:1fr; } }
+
+.org-traits > input[type=search] { width:100%; margin-bottom:10px; }.org-trait[hidden] { display:none !important; }
+.org-inputs input::placeholder { color:#9683a6; opacity:1; }
