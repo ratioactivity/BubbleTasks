@@ -39,7 +39,7 @@ window.addEventListener('DOMContentLoaded', () => {
     event.preventDefault();
     const title = form.elements.cardTitle.value.trim();
     if (!title || !context) return;
-    const ids = ['taskTitleInput', 'taskCategoryInput', 'taskStoryInput', 'taskDueDateInput', 'taskPriorityInput'];
+    const ids = ['taskTitleInput', 'taskCategoryInput', 'taskStoryInput', 'taskDueDateInput', 'taskPriorityInput', 'taskHoverNoteInput'];
     const inputs = ids.map((id) => document.getElementById(id));
     const draft = inputs.map((input) => input.value);
     inputs[0].value = title;
@@ -48,6 +48,7 @@ window.addEventListener('DOMContentLoaded', () => {
     inputs[2].value = context.story;
     inputs[3].value = form.elements.cardDue.value;
     inputs[4].value = form.elements.cardPriority.value;
+    inputs[5].value = form.elements.cardHoverNote.value;
     document.getElementById('addTaskButton').click();
     inputs.forEach((input, index) => { input.value = draft[index]; });
     inputs[1].dispatchEvent(new Event('change'));
@@ -57,4 +58,5 @@ window.addEventListener('DOMContentLoaded', () => {
     card?.focus();
   });
 });
+
 

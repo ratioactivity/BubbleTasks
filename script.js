@@ -29,7 +29,7 @@ window.addEventListener('DOMContentLoaded', () => {
     ['Wild Sky', 'wildskiesbkg.gif', 'wildsky.png'], ['Mask', 'maskbkg.gif', 'placeholder.png'],
     ['Teeth', 'teethbkg.gif', 'placeholder.png'], ['Ruse', 'rusebkg.gif', 'ruse.png'],
     ['Horizon Line', 'horizonlinebkg.gif', 'placeholder.png'], ['Sleeper', 'sleeperbkg.gif', 'placeholder.png'],
-    ['Coup', 'coupbkg.gif', 'placeholder.png'], ['Kaleidoscope', 'kaleidoscopebkg.gif', 'placeholder.png'],
+    ['Kaleidoscope', 'kaleidoscopebkg.gif', 'placeholder.png'],
   ];
   const STORY_LINKS = {
     "Other Writing": "https://app.notion.com/p/Story-Homepage-26b86c3bb6b980299a04f9a09417eb31",
@@ -52,6 +52,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const normalizeStoryName = (name) => name === 'Wild Skies' ? 'Wild Sky' : (name || '');
   const normalizeTask = (task) => ({
     ...task, id: String(task.id || crypto.randomUUID()), title: task.title || 'Untitled Task',
+    hoverNote: typeof task.hoverNote==='string'?task.hoverNote.slice(0,2000):'',
     category: normalizeCategoryKey(task.category), story: normalizeStoryName(task.story),
     status: task.status || (task.done ? 'Complete' : 'Not Started'),
     dueDate: task.dueDate || task.due || null, createdAt: task.createdAt || nowISO(),
@@ -84,6 +85,7 @@ window.addEventListener('DOMContentLoaded', () => {
     agendaCard: document.getElementById('agendaCard'),
     boardContainer: document.getElementById('boardContainer'),
     taskTitleInput: document.getElementById('taskTitleInput'),
+    taskHoverNoteInput: document.getElementById('taskHoverNoteInput'),
     taskStoryInput: document.getElementById('taskStoryInput'),
     taskCategoryInput: document.getElementById('taskCategoryInput'),
     taskDueDateInput: document.getElementById('taskDueDateInput'),
@@ -108,7 +110,7 @@ window.addEventListener('DOMContentLoaded', () => {
   };
 
   const normalizeStoryDetails = (details) => !personalMode() ? (details&&typeof details==='object'?details:{}) : Object.fromEntries(
-    [...stories.map(([name]) => name), 'Other Writing'].map((name) => {
+    [...stories.map(([name]) => name), 'Coup', 'Other Writing'].map((name) => {
       const detail = details && typeof details === 'object' ? (details[name] || (name === 'Wild Sky' ? details['Wild Skies'] : null)) : null;
       return [name, {
         pinned: detail?.pinned === true,
@@ -354,12 +356,22 @@ window.addEventListener('DOMContentLoaded', () => {
     `;
   };
 
+  function editTask(task){
+    const dialog=document.createElement('dialog');dialog.className='task-edit-dialog';dialog.setAttribute('aria-label','Edit task');const form=document.createElement('form'),heading=document.createElement('h2');heading.textContent='Edit Task';form.append(heading);
+    const field=(label,node)=>{const wrap=document.createElement('label');wrap.textContent=label;node.setAttribute('aria-label',label);wrap.append(node);form.append(wrap);};
+    const title=document.createElement('input');title.required=true;title.value=task.title;field('Task title',title);
+    const category=document.createElement('select');visibleCategories().forEach(c=>category.add(new Option(categoryName(c),c.key)));category.value=projectCategory(task.category);field('Category',category);
+    const note=document.createElement('textarea');note.rows=4;note.maxLength=2000;note.value=task.hoverNote||'';field('Title hover note (optional)',note);
+    const error=document.createElement('p');error.setAttribute('role','status');form.append(error);const actions=document.createElement('div'),cancel=document.createElement('button'),submit=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';submit.type='submit';submit.textContent='Save task';actions.append(cancel,submit);form.append(actions);dialog.append(form);
+    let dirty=false;form.addEventListener('input',()=>dirty=true);form.addEventListener('change',()=>dirty=true);cancel.addEventListener('click',()=>{if(!dirty||confirm('Discard these task changes?'))dialog.close();});dialog.addEventListener('cancel',e=>{if(dirty&&!confirm('Discard these task changes?'))e.preventDefault();});const accountChanged=()=>dialog.close();window.addEventListener('bubbletasks-account-changed',accountChanged);dialog.addEventListener('close',()=>{window.removeEventListener('bubbletasks-account-changed',accountChanged);dialog.remove();});
+    form.addEventListener('submit',e=>{e.preventDefault();const current=state.tasks.find(t=>t.id===task.id);if(!current){error.textContent='This task is no longer available.';return;}if(!title.value.trim())return;current.title=title.value.trim();if(personalMode()||projectCategory(current.category)!==category.value)current.category=category.value;current.hoverNote=note.value.trim();dialog.close();renderAll();});document.body.append(dialog);dialog.showModal();title.focus();
+  }
   const taskCardHTML = (task) => {
     const due = task.dueDate ? `Due: ${parseLocalDate(task.dueDate).toLocaleDateString()}` : '&nbsp;';
     const priority = task.priority ? `Priority: ${stars(task.priority)}` : '&nbsp;';
     return `
       <article class="task-card" data-id="${escapeHtml(task.id)}">
-        <strong>${escapeHtml(task.title)}</strong>
+        <strong class="task-title${task.hoverNote ? ' has-hover-note' : ''}" ${task.hoverNote ? `title="${escapeHtml(task.hoverNote)}" aria-description="${escapeHtml(task.hoverNote)}" tabindex="0"` : ''}>${escapeHtml(task.title)}</strong>
         <div>Status: ${escapeHtml(task.status)}</div>
         ${personalMode()&&task.story ? `<div class="story-chip">${escapeHtml(task.story)}</div>` : ''}
         <div class="task-meta"><div>${due}</div><div>${priority}</div></div>
@@ -460,7 +472,7 @@ window.addEventListener('DOMContentLoaded', () => {
         };
         const storyEntries = stories.map((story, index) => ({ story, tasks: grouped.Writing.filter((task) => task.story === story[0]), key: `story-${index}` }));
         const unassigned = grouped.Writing.filter((task) => !stories.some(([name]) => name === task.story));
-        if (unassigned.length || state.storyDetails['Other Writing']?.pinned || state.storyDetails['Other Writing']?.label || state.storyDetails['Other Writing']?.value) storyEntries.push({ story: ['Other Writing', 'BOTAbkg.gif', 'placeholder.png'], tasks: unassigned, key: 'story-other' });
+        storyEntries.push({ story: ['Other Writing', 'BOTAbkg.gif', 'placeholder.png'], tasks: unassigned, key: 'story-other' });
         storyEntries.sort((a, b) => Number(Boolean(state.storyDetails[b.story[0]]?.pinned)) - Number(Boolean(state.storyDetails[a.story[0]]?.pinned)));
         const storyCards = storyEntries.map(({story, tasks, key}) => renderStory(story, tasks, key));
         const categorySection = elements.boardContainer.querySelector('.category-column');
@@ -505,7 +517,7 @@ window.addEventListener('DOMContentLoaded', () => {
         .map(
           (task) => `
       <div class="task-card">
-        <strong>${escapeHtml(task.title)}</strong>
+        <strong class="task-title${task.hoverNote ? ' has-hover-note' : ''}" ${task.hoverNote ? `title="${escapeHtml(task.hoverNote)}" aria-description="${escapeHtml(task.hoverNote)}" tabindex="0"` : ''}>${escapeHtml(task.title)}</strong>
         <div class="task-actions">
           <button data-archive-action="restore" data-id="${escapeHtml(task.id)}">Restore</button>
         </div>
@@ -630,6 +642,7 @@ window.addEventListener('DOMContentLoaded', () => {
       state.tasks = safeTasks.map((task) => ({
         id: task.id || crypto.randomUUID(),
         title: task.title || 'Untitled Task',
+        hoverNote: typeof task.hoverNote==='string'?task.hoverNote.slice(0,2000):'',
         category: normalizeCategoryKey(task.category),
         story: normalizeStoryName(task.story),
         status: task.status || (task.done ? 'Complete' : 'Not Started'),
@@ -640,6 +653,7 @@ window.addEventListener('DOMContentLoaded', () => {
       state.archived = safeArchived.map((task) => ({
         id: task.id || crypto.randomUUID(),
         title: task.title || 'Untitled Task',
+        hoverNote: typeof task.hoverNote==='string'?task.hoverNote.slice(0,2000):'',
         category: normalizeCategoryKey(task.category),
         story: normalizeStoryName(task.story),
         status: 'Complete',
@@ -675,6 +689,7 @@ window.addEventListener('DOMContentLoaded', () => {
     state.tasks.push({
       id: crypto.randomUUID(),
       title,
+      hoverNote: elements.taskHoverNoteInput.value.trim().slice(0,2000),
       category: elements.taskCategoryInput.value,
       story: elements.taskCategoryInput.value === 'Writing' ? elements.taskStoryInput.value : '',
       status: 'Not Started',
@@ -683,6 +698,7 @@ window.addEventListener('DOMContentLoaded', () => {
       createdAt: nowISO(),
     });
     elements.taskTitleInput.value = '';
+    elements.taskHoverNoteInput.value = '';
     elements.taskDueDateInput.value = '';
     elements.taskPriorityInput.value = '';
     renderAll();
@@ -779,26 +795,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (action === 'status') {
       task.status = target.dataset.status;
     }
-    if (action === 'edit') {
-      const nextTitle = window.prompt('Edit task title:', task.title);
-      if (nextTitle !== null) {
-        const trimmedTitle = nextTitle.trim();
-        if (trimmedTitle) {
-          task.title = trimmedTitle;
-        }
-      }
-
-      const categoryList = visibleCategories().map(categoryName).join(', ');
-      const nextCategory = window.prompt(`Edit category (${categoryList}):`,categoryName(categories.find(c=>c.key===projectCategory(task.category))));
-      if (nextCategory !== null) {
-        const normalizedCategory = visibleCategories().find(
-          (category) => categoryName(category).toLowerCase() === nextCategory.trim().toLowerCase(),
-        );
-        if (normalizedCategory&&(personalMode()||projectCategory(task.category)!==normalizedCategory.key)) {
-          task.category = normalizedCategory.key;
-        }
-      }
-    }
+    if (action === 'edit') { editTask(task); return; }
     if (action === 'delete') {
       if (window.confirm('Delete this task?')) {
         state.tasks = state.tasks.filter((t) => t.id !== id);

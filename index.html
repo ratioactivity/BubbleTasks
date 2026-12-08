@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BubbleTasks</title>
     <link rel="icon" type="image/png" href="assets/icon128.png" />
-    <link rel="stylesheet" href="styles.css?v=payday-tasks-14" />
+    <link rel="stylesheet" href="styles.css?v=task-notes-2" />
   <link rel="stylesheet" href="notes.css?v=packed-notes-2" />
   <link rel="stylesheet" href="daily-tracker.css?v=catchup-11" />
   <link rel="stylesheet" href="bubbles-background.css?v=1" />
@@ -45,6 +45,7 @@
             </button>
           </div>
           <div class="task-form">
+            <input id="taskHoverNoteInput" type="hidden" />
             <input id="taskTitleInput" aria-label="Task title" placeholder="Task title" />
             <select id="taskCategoryInput" aria-label="Category"></select>
             <select id="taskStoryInput" aria-label="Story" hidden></select>
@@ -140,12 +141,13 @@
     <script src="bubbles-background.js?v=1"></script>
     <script src="daily-tracker-model.js?v=work-9"></script>
     <link rel="stylesheet" href="bookmarks-view.css?v=flow-3">
-    <script src="script.js?v=weekly-13"></script>
+    <script src="script.js?v=task-notes-stories-14"></script>
     <script src="compact-task-controls.js?v=png-task-icons-1"></script>
     <dialog id="cardTaskDialog" aria-labelledby="cardTaskHeading">
       <form id="cardTaskForm">
         <h2 id="cardTaskHeading">Add task</h2>
         <label>Task title<input name="cardTitle" required autofocus /></label>
+        <label>Title hover note (optional)<textarea name="cardHoverNote" rows="3" maxlength="2000"></textarea></label>
         <label>Due date (optional)<input name="cardDue" type="date" /></label>
         <label>Priority (1–5)<input name="cardPriority" type="number" min="1" max="5" /></label>
         <div class="modal-actions">
@@ -154,7 +156,7 @@
         </div>
       </form>
     </dialog>
-    <script src="card-task-controls.js?v=custom-category-2"></script>
+    <script src="card-task-controls.js?v=hover-notes-3"></script>
     <script src="story-note-position.js?v=1"></script>
     <dialog id="cloudAuthDialog" aria-labelledby="cloudAuthHeading">
       <form id="cloudAuthForm">
@@ -203,13 +205,13 @@
     </dialog>
     <script src="weekly-calendar-model.js?v=plans-3"></script>
     <script src="weekly-calendar.js?v=day-plans-6"></script>
-    <script src="monthly-calendar.js?v=day-plans-21"></script>
+    <script src="monthly-calendar.js?v=title-notes-22"></script>
     <script src="google-calendar.js?v=payroll-range-12"></script>
     <script src="compact-mode.js?v=1"></script>
     <script src="notes.js?v=tab-local-10"></script>
     <script src="inventory-tracker.js?v=starting-4"></script>
     <script src="tracker-completion.js?v=1"></script>
-    <script src="daily-tracker.js?v=work-hours-24"></script>
+    <script src="daily-tracker.js?v=title-notes-25"></script>
     <script src="quick-links.js?v=1"></script>
     <script src="calculator-model.js?v=deductions-2"></script>
     <script src="work-pay-model.js?v=deductions-2"></script>

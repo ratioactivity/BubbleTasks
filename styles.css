@@ -397,10 +397,8 @@ input::placeholder { color: rgba(255,255,255,.85); }
 /* Keep Writing quick-add buttons below the content, clear of story banners. */
 .board.tabs .story-column > .card-add-task { top: auto; right: auto; bottom: 11px; left: 8px; }
 
-/* General writing tasks occupy their own full-width row beneath the stories. */
+/* General writing tasks use the final story-sized card in the writing grid. */
 .writing-grid > .story-column[data-story="Other Writing"] {
-  grid-column: 1 / -1;
-  order: 999;
   height: auto;
 }
 .writing-grid > .story-column[data-story="Other Writing"] > .story-banner { display: none; }
@@ -427,3 +425,6 @@ input::placeholder { color: rgba(255,255,255,.85); }
 .bubbletasks-compact #agendaCard .agenda-repeat-option,.bubbletasks-compact #agendaCard [data-agenda-action=repeat],.bubbletasks-compact #agendaCard [data-agenda-action=remove] { display:none !important; }
 
 .calendar-show-tasks { display:inline-flex; align-items:center; gap:6px; color:#645477; font-size:.9rem; }.calendar-show-tasks input { width:17px; height:17px; accent-color:#80629e; }.calendar-day:has(.calendar-payday) { display:flex; flex-direction:column; }.calendar-day .calendar-payday { order:100; margin-top:auto; padding:6px 9px; border:1px solid #bca9d2; border-radius:10px; background:linear-gradient(135deg,#efe7f8,#e1def3); box-shadow:none; }.calendar-day .calendar-payday + .calendar-payday { margin-top:5px; }.calendar-payday > :not(.calendar-event-title):not(strong):not(.calendar-pay-estimate) { display:none !important; }.calendar-payday > strong,.calendar-payday .calendar-event-title { font-size:.9rem; color:#68547e; }.calendar-payday .calendar-pay-estimate { padding:4px 0; margin-top:3px; border:0; background:transparent; font-size:.8rem; }
+
+.task-title.has-hover-note { cursor:help; text-decoration:underline dotted; text-decoration-color:currentColor; text-underline-offset:4px; }
+.task-edit-dialog { width:min(480px,calc(100vw - 24px)); max-height:85dvh; overflow:auto; box-sizing:border-box; border:1px solid #bda6ce; border-radius:20px; padding:22px; color:#43516f; background:linear-gradient(135deg,#e9f0fa,#f1e4f6); }.task-edit-dialog::backdrop { background:#42364f65; }.task-edit-dialog h2 { color:#6e5884; text-shadow:none; font-size:2rem; }.task-edit-dialog form,.task-edit-dialog label { display:grid; gap:8px; }.task-edit-dialog form { gap:14px; }.task-edit-dialog input,.task-edit-dialog textarea,.task-edit-dialog select,#cardTaskForm textarea { min-width:0; width:100%; box-sizing:border-box; padding:9px; color:#43516f; border:1px solid #bda6ce; border-radius:10px; background:#fffafd; font:inherit; }.task-edit-dialog form > div { display:flex; justify-content:flex-end; gap:8px; }.task-edit-dialog button { font:inherit; color:white; background:#7d639f; border-radius:11px; padding:8px 14px; }.task-title:focus-visible,.task-edit-dialog :focus-visible { outline:2px solid #81659e; outline-offset:3px; }

@@ -125,7 +125,7 @@
         });
         if(!showLogs&&sessionStorage.getItem(TASKS)!=='hidden')tasks.filter(t=>t.dueDate===dateKey).sort((a,b)=>(Number(b.priority)||0)-(Number(a.priority)||0)).forEach(task=>{
           const done=task.status==='Complete';const bubble=node('article','calendar-task'+(done?' calendar-task-done':''));
-          bubble.style.setProperty('--event-color','#aecdec');bubble.append(node('small','',done?'Completed task':'Task due'),node('strong','',task.title));
+          bubble.style.setProperty('--event-color','#aecdec');const title=node('strong','task-title',task.title);if(task.hoverNote){title.title=task.hoverNote;title.setAttribute('aria-description',task.hoverNote);title.tabIndex=0;title.classList.add('has-hover-note');}bubble.append(node('small','',done?'Completed task':'Task due'),title);
           cell.appendChild(bubble);
         });
         if(!showLogs&&date.getDay()===0){const goals=window.BubbleTasksWeekly?.miniGoals(dateKey);if(goals)cell.append(goals);}
