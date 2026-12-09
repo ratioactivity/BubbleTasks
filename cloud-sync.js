@@ -38,6 +38,7 @@
   let session = read(SESSION), meta = null, ready = false, running = false, epoch = 0, refreshPromise = null;
   let conflict = false, pendingRemote = null, timer = null, ui, authDialog;
   let message = 'Local save · not signed in';
+  let lastVerified=0;
   const dirty = () => {if(!meta)return true;let base=meta.base;try{base=stable(snapshotOf(JSON.parse(base)));}catch{}return stable(snapshot())!==base;};
   const persistMeta = () => write(META + session.user.id, meta);
   const setMessage = (text) => { message = text; paint(); };
@@ -65,7 +66,7 @@
     ui.querySelector('[data-cloud-download]').hidden = !pendingRemote;
     ui.querySelectorAll('button').forEach(b => b.disabled = running);
     const warning=document.getElementById('compactSyncWarning');
-    if(warning){const current=!!session?.user&&ready&&!conflict&&!pendingRemote&&!dirty()&&navigator.onLine&&message.startsWith('Synced');warning.hidden=current;warning.textContent=!session?.user?'⚠ Local only · not signed in':!navigator.onLine?'⚠ Offline · sync not verified':pendingRemote&&!conflict?'⚠ New online save available':conflict?'⚠ Sync needs attention':dirty()?'⚠ Changes not synced':running?'⚠ Checking sync…':'⚠ Sync needs attention';warning.title=message;}
+    if(warning){const current=!!session?.user&&ready&&!conflict&&!pendingRemote&&!dirty()&&navigator.onLine&&Date.now()-lastVerified<45000&&message.startsWith('Synced');warning.hidden=current;warning.textContent=!session?.user?'⚠ Local only · not signed in':!navigator.onLine?'⚠ Offline · sync not verified':pendingRemote&&!conflict?'⚠ New online save available':conflict?'⚠ Sync needs attention':dirty()?'⚠ Changes not synced':running?'⚠ Checking sync…':ready&&Date.now()-lastVerified>=45000?'⚠ Sync not verified recently':'⚠ Sync needs attention';warning.title=message;}
 
   };
   const keepRecovery = (reason, data = read(SAVE)) => {
@@ -127,7 +128,7 @@
     if (!valid(rows[0].data) || !Number.isSafeInteger(rows[0].revision)) throw new Error('Online save format is unexpected; no saves were replaced.');
     return rows[0];
   };
-  const canReload = () => !document.querySelector('dialog[open]') && !document.activeElement?.matches('input,textarea,select,[contenteditable=true]');
+  const canReload = () => !document.querySelector('dialog[open]:not(#appSettingsMenu),.modal:not(.hidden)') && (!document.activeElement?.matches('input,textarea,select,[contenteditable=true]') || !!document.activeElement?.closest('#appSettingsMenu')) && ![...document.querySelectorAll('.schedule-quick input,.weekly-plan-add input,.weekly-add input')].some(input=>input.value.trim());
   const applyRemote = (remote) => {
     keepRecovery('Before loading online save');
     const current = read(SAVE) || {};
@@ -141,6 +142,7 @@
     setMessage(text || 'Both saves changed. Choose which version to keep.');
   };
   const acknowledge = (remote, sent) => {
+    lastVerified=Date.now();
     meta = {revision:remote.revision, base:stable(sent)};
     persistMeta(); write(OWNER, session.user.id);
     ready = true; conflict = false; pendingRemote = null;
@@ -235,7 +237,7 @@
   }
   window.addEventListener('DOMContentLoaded', async () => {
     ui = document.getElementById('cloudSyncPanel');
-    document.getElementById('compactSyncWarning')?.addEventListener('click',()=>{if(document.documentElement.classList.contains('bubbletasks-compact'))document.getElementById('compactToggleButton').click();ui.scrollIntoView({behavior:'smooth',block:'center'});const status=ui.querySelector('[data-sync-status]');status.tabIndex=-1;status.focus({preventScroll:true});});
+    document.getElementById('compactSyncWarning')?.addEventListener('click',()=>{if(document.documentElement.classList.contains('bubbletasks-compact')&&!ui.closest('dialog[open]'))document.getElementById('compactToggleButton').click();ui.scrollIntoView({behavior:'smooth',block:'center'});const status=ui.querySelector('[data-sync-status]');status.tabIndex=-1;status.focus({preventScroll:true});});
     authDialog = document.getElementById('cloudAuthDialog');
     if (!ui || !authDialog) return;
     const backupOption = ui.querySelector('[data-cloud-backup]');
@@ -289,6 +291,7 @@
     }
     else if(session?.access_token){try{await startSession(session);}catch(error){setMessage(error.message);}}
     setInterval(()=>{if(document.visibilityState==='visible')sync();},15000);
+    setInterval(()=>{if(document.visibilityState==='visible')paint();},5000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync();});
     window.addEventListener('online',sync);
     window.addEventListener('offline',()=>{if(session)setMessage('Offline · changes saved on this device');});

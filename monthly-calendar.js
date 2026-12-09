@@ -73,7 +73,7 @@
       (focusTime?(form.elements.eventAllDay.checked?form.elements.eventAllDay:form.elements.eventStart):form.elements.eventTitle).focus();
     };
     const move=(offset)=>{viewing=new Date(viewing.getFullYear(),viewing.getMonth()+offset,1);render();};
-    function contentToggle(logsAllowed,mode){const toggle=node('div','calendar-content-toggle');toggle.setAttribute('role','group');toggle.setAttribute('aria-label','Calendar content');for(const [value,label]of [['events','Events'],['weekly','Weekly'],...(logsAllowed?[['logs','Daily Logs']]:[])]){const choice=button('Show '+label,label,()=>{sessionStorage.setItem(MODE,value);render();});choice.setAttribute('aria-pressed',String(mode===value));choice.dataset.calendarFocus='mode-'+value;toggle.append(choice);}return toggle;}
+    function contentToggle(logsAllowed,mode){const toggle=node('div','calendar-content-toggle');toggle.setAttribute('role','group');toggle.setAttribute('aria-label','Calendar content');for(const [value,label]of [['events','Events'],['weekly','Weekly'],['schedule','Schedule'],...(logsAllowed?[['logs','Daily Logs']]:[])]){const choice=button('Show '+label,label,()=>{const previous=sessionStorage.getItem(MODE);sessionStorage.setItem(MODE,value);if(value==='schedule'){window.BubbleTasksNavigation.navigate('schedule');if(!window.BubbleTasksSchedule.isActive())sessionStorage.setItem(MODE,previous||'events');}else if(window.BubbleTasksSchedule.isActive()){window.BubbleTasksNavigation.navigate('day');if(window.BubbleTasksSchedule.isActive())sessionStorage.setItem(MODE,previous||'schedule');}else render();});choice.setAttribute('aria-pressed',String(mode===value));choice.dataset.calendarFocus='mode-'+value;toggle.append(choice);}return toggle;}
     function render(){
       if(!board.matches('.day, .calendar'))return;
       const logsAllowed=(!window.BubbleTasksWorkspace||window.BubbleTasksWorkspace.canOpen('daily'))&&(!window.BubbleTasksPersonal||window.BubbleTasksPersonal.isEnabled());
@@ -134,8 +134,8 @@
       scroll.appendChild(grid);board.appendChild(scroll);
       if(restore)[...board.querySelectorAll('[data-calendar-focus]')].find(el=>el.dataset.calendarFocus===restore)?.focus();
     }
-    window.BubbleTasksCalendar={refresh:render};
-    window.addEventListener('bubbletasks-calendar-updated',()=>{if(board.dataset.calendarMode==='weekly'&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea,select'))render();});
+    window.BubbleTasksCalendar={refresh:render,contentToggle:mode=>contentToggle((!window.BubbleTasksWorkspace||window.BubbleTasksWorkspace.canOpen('daily'))&&(!window.BubbleTasksPersonal||window.BubbleTasksPersonal.isEnabled()),mode)};
+    window.addEventListener('bubbletasks-calendar-updated',()=>{if(board.dataset.calendarMode==='weekly'&&!document.querySelector('dialog[open]:not(#appSettingsMenu)')&&!document.activeElement?.matches('input,textarea,select'))render();});
     form.elements.eventAllDay.addEventListener('change',timedFields);
     form.addEventListener('submit',event=>{
       event.preventDefault();feedback.textContent='';

@@ -38,3 +38,12 @@
 .schedule-task-edit small { font-size:.7rem; line-height:1.1; }
 .schedule-quick { position:absolute; left:90px; right:8px; z-index:3; box-shadow:0 4px 16px #65557544; }
 @media(max-width:600px) { .schedule-task-layer { left:88px; right:32px; }.schedule-quick { left:66px; }.schedule-task { padding:2px 4px; gap:4px; }.schedule-task input { width:17px; height:17px; }.schedule-task-edit { font-size:.9rem; }.schedule-event strong,.schedule-event small { max-width:100%; } }
+
+
+.schedule-shift-controls { display:flex; flex-direction:column; justify-content:center; gap:1px; flex:0 0 22px; }
+.schedule-shift-controls button { padding:0; width:22px; height:14px; min-height:0; line-height:12px; border:1px solid #bba8cc; border-radius:4px; color:#705887; background:#ede3f6; font-size:12px; }
+.schedule-shift-controls button:disabled { opacity:.3; cursor:default; }
+.schedule-shift-controls button:focus-visible { outline:2px solid #83649f; outline-offset:1px; }
+.schedule-top .calendar-content-toggle { flex:0 0 auto; }
+
+@media(max-width:600px) { .schedule-date-actions input[type=date] { flex:1 1 145px; min-width:135px; } }

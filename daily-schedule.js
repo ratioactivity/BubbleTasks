@@ -19,7 +19,7 @@
   function canLeave(){return !draft?.input.value.trim()||confirm('Discard this unsaved schedule item?');}
   window.BubbleTasksSchedule={
     isActive:()=>active,
-    show(){active=true;sessionStorage.setItem(VIEW,'true');view.hidden=false;board.hidden=true;taskForm.hidden=true;render();announce();},
+    show(){sessionStorage.setItem('bubbletasks_calendar_content_v1','schedule');active=true;sessionStorage.setItem(VIEW,'true');view.hidden=false;board.hidden=true;taskForm.hidden=true;render();announce();},
     hide(){if(!active)return true;if(!canLeave())return false;draft=null;active=false;view.hidden=true;board.hidden=false;taskForm.hidden=false;sessionStorage.setItem(VIEW,'false');announce();return true;},
     getGoogleRange(){if(!active)return null;const start=new Date(selected+'T00:00:00'),end=new Date(selected+'T00:00:00');end.setDate(end.getDate()+1);return {start:start.toISOString(),end:end.toISOString(),key:'schedule:'+selected};}
   };
@@ -28,6 +28,7 @@
   window.addEventListener('bubbletasks-account-changed',()=>{if(active)refreshEvents();});
   let status;
   function persist(next){const before=entries;entries=normalize(next);try{localStorage.setItem(SAVE,JSON.stringify({...read(),dailySchedule:entries}));status.textContent='Saved';return true;}catch{entries=before;status.textContent='Could not save. Free some browser storage and try again.';return false;}}
+  function shiftTask(id,delta){const item=entries.find(e=>e.id===id);if(!item||item.start+delta<0||item.end+delta>1440||!canLeave())return;const x=scrollX,y=scrollY;if(persist(entries.map(e=>e.id===id?{...e,start:e.start+delta,end:e.end+delta}:e))){draft=null;render();requestAnimationFrame(()=>{scrollTo(x,y);const card=[...view.querySelectorAll('[data-task-id]')].find(n=>n.dataset.taskId===id),button=card?.querySelector(delta<0?'.schedule-shift-up':'.schedule-shift-down');(button&&!button.disabled?button:card?.querySelector('.schedule-task-edit'))?.focus({preventScroll:true});});}}
   function changeDate(date){if(!validDate(date)||!canLeave())return;draft=null;selected=date;sessionStorage.setItem(DATE,date);render();announce();}
   function calendarEvents(){
     const data=read(),start=new Date(selected+'T00:00:00'),end=new Date(selected+'T00:00:00');end.setDate(end.getDate()+1);const found=[];
@@ -75,7 +76,7 @@
     const picker=node('input');picker.type='date';picker.value=selected;picker.setAttribute('aria-label','Choose schedule date');picker.addEventListener('change',()=>{const before=selected;changeDate(picker.value);picker.value=selected||before;});
     const move=n=>{const date=new Date(selected+'T12:00:00');date.setDate(date.getDate()+n);changeDate(dateKey(date));};
     const clear=button('Clear day',()=>{const count=entries.filter(e=>e.date===selected).length;if(!count||!canLeave()||!confirm('Remove all '+count+' scheduled tasks from '+new Date(selected+'T12:00:00').toLocaleDateString()+'? Calendar events and other dates will stay.'))return;if(persist(entries.filter(e=>e.date!==selected))){draft=null;render();}},'schedule-clear');clear.setAttribute('aria-label','Remove all scheduled tasks for this date');clear.disabled=!entries.some(e=>e.date===selected);
-    nav.append(button('‹',()=>move(-1)),button('Today',()=>changeDate(dateKey(new Date()))),button('Now',()=>{if(!canLeave())return;const now=new Date();changeDate(dateKey(now));requestAnimationFrame(()=>view.querySelector('[data-hour="'+now.getHours()+'"]')?.scrollIntoView({block:'center',behavior:'smooth'}));}),button('›',()=>move(1)),picker,clear);top.append(heading,nav);
+    nav.append(button('‹',()=>move(-1)),button('Today',()=>changeDate(dateKey(new Date()))),button('Now',()=>{if(!canLeave())return;const now=new Date();changeDate(dateKey(now));requestAnimationFrame(()=>view.querySelector('[data-hour="'+now.getHours()+'"]')?.scrollIntoView({block:'center',behavior:'smooth'}));}),button('›',()=>move(1)),picker,clear);const content=window.BubbleTasksCalendar?.contentToggle('schedule');top.append(heading);if(content)top.append(content);top.append(nav);
     const help=node('p','schedule-help','Click a 15-minute slot, type a task, and press Enter. Click a task to change its duration. Calendar events stay in the background so you can plan within them.');status=node('p','schedule-feedback');status.setAttribute('role','status');
     const allDay=node('div','schedule-all-day'),timeline=node('div','schedule-timeline'),background=node('div','schedule-event-layer');timeline.append(background);view.append(top,help,status,allDay,timeline);
     const rows=[],taskBlocks=[],taskLayer=node('div','schedule-task-layer');timeline.append(taskLayer);
@@ -96,7 +97,7 @@
     for(const entry of lanes){
       const card=node('div','schedule-task'+(entry.done?' is-done':'')),check=node('input');card.dataset.taskId=entry.id;check.type='checkbox';check.checked=entry.done;check.setAttribute('aria-label','Complete '+entry.title);
       check.addEventListener('change',()=>{if(persist(entries.map(e=>e.id===entry.id?{...e,done:check.checked}:e)))render();else check.checked=entry.done;});
-      const editButton=button('',()=>edit(entry),'schedule-task-edit');editButton.append(node('small','',clock(entry.start)+' – '+clock(entry.end)),node('strong','',entry.title));editButton.setAttribute('aria-label','Edit '+entry.title);card.append(check,editButton);taskLayer.append(card);taskBlocks.push({entry,el:card});
+      const editButton=button('',()=>edit(entry),'schedule-task-edit');editButton.append(node('small','',clock(entry.start)+' – '+clock(entry.end)),node('strong','',entry.title));editButton.setAttribute('aria-label','Edit '+entry.title);const moves=node('div','schedule-shift-controls'),up=button('↑',()=>shiftTask(entry.id,-15),'schedule-shift-up'),down=button('↓',()=>shiftTask(entry.id,15),'schedule-shift-down');up.disabled=entry.start<15;down.disabled=entry.end>1425;up.setAttribute('aria-label','Move '+entry.title+' 15 minutes earlier');down.setAttribute('aria-label','Move '+entry.title+' 15 minutes later');up.title='15 minutes earlier';down.title='15 minutes later';moves.append(up,down);card.append(check,editButton,moves);taskLayer.append(card);taskBlocks.push({entry,el:card});
     }
     function openQuick(start,opener){
       if(!canLeave())return;draft?.form.remove();

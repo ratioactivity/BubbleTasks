@@ -6,10 +6,11 @@ window.addEventListener('DOMContentLoaded',()=>{
   const readLayout=()=>{try{return JSON.parse(sessionStorage.getItem('bubbletasks_task_view_v1'))?.layout||JSON.parse(localStorage.getItem('bubbletasks_plain_v1'))?.layout||'columns';}catch{return 'columns';}};
   const active=()=>window.BubbleTasksCalculators.isActive()?'calculators':window.BubbleTasksQuickLinks.isActive()?'quicklinks':window.BubbleTasksWatchlist.isActive()?'watchlist':window.BubbleTasksDetails.isActive()?'details':window.BubbleTasksSchedule.isActive()?'schedule':window.BubbleTasksBookmarks.isActive()?'bookmarks':day.getAttribute('aria-pressed')==='true'?'daily':notes.getAttribute('aria-pressed')==='true'?'notes':readLayout();
   const views=[['day','Calendar'],['schedule','Schedule'],['daily','Tracker'],['columns','Columns'],['tabs','Tabbed'],['notes','Notes'],['watchlist','Watchlist'],['bookmarks','Bubblemarks'],['quicklinks','Quick Links'],['details','Details'],['calculators','Calculators']];
-  const groups=[['planner','Planner',['day','schedule','daily']],['tasks','Tasks',['columns','tabs']],['library','Library',['notes','watchlist','bookmarks','quicklinks']],['work','Work',['details']],['tools','Tools',['calculators']]];
+  const groups=[['planner','Planner',['day','daily']],['tasks','Tasks',['columns','tabs']],['library','Library',['notes','watchlist','bookmarks','quicklinks']],['work','Work',['details']],['tools','Tools',['calculators']]];
   const buttons=new Map(),pageRows=new Map();
-  function paint(){const current=active();sessionStorage.setItem(PAGE,current);buttons.forEach((button,key)=>{button.setAttribute('aria-pressed',String(key===current));if(key===current)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});pageRows.forEach(row=>row.hidden=![...row.querySelectorAll('[data-page]')].some(button=>!button.hidden));}
+  function paint(){const current=active();sessionStorage.setItem(PAGE,current);buttons.forEach((button,key)=>{button.setAttribute('aria-pressed',String(key===(current==='schedule'?'day':current)));if(key===(current==='schedule'?'day':current))button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});pageRows.forEach(row=>row.hidden=![...row.querySelectorAll('[data-page]')].some(button=>!button.hidden));}
   function navigate(target){
+    if(target==='day'&&sessionStorage.getItem('bubbletasks_calendar_content_v1')==='schedule')target='schedule';
     if(window.BubbleTasksWorkspace&&!window.BubbleTasksWorkspace.canOpen(target))return;
     if(active()===target)return;
     if(!window.BubbleTasksCalculators.hide())return;

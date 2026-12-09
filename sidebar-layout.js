@@ -1,6 +1,6 @@
 /* Device-local layout experiment. Move existing controls so their behavior stays intact. */
 window.addEventListener('DOMContentLoaded',()=>{
-  const KEY='bubbletasks_sidebar_navigation_v1',root=document.documentElement;
+  const KEY='bubbletasks_sidebar_navigation_v1',OPEN='bubbletasks_settings_open_v1',root=document.documentElement;
   const header=document.querySelector('.controls'),nav=document.querySelector('.page-navigation'),toolbar=document.querySelector('.toolbar'),clock=document.getElementById('dateTimeCard'),oldLogo=document.querySelector('.floating-logo');
   if(!header||!nav||!toolbar||!clock||!oldLogo)return;
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
@@ -20,13 +20,11 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(on){heading.after(nav);if(home)extras.append(home);if(bored)extras.append(bored);utilities.append(toolbar);for(const node of movable.slice(4))utilities.append(node);}
     else{for(const node of movable)anchors.get(node).after(node);}
   }
-  const openSettings=()=>{if(!dialog.open){dialog.showModal();logo.setAttribute('aria-expanded','true');}};
+  const openSettings=()=>{if(!dialog.open){dialog.show();sessionStorage.setItem(OPEN,'true');logo.setAttribute('aria-expanded','true');}};
   logo.addEventListener('click',()=>{if(dialog.open)dialog.close();else openSettings();});
   warning?.addEventListener('click',()=>{if(enabled())openSettings();},true);
-  close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>{logo.setAttribute('aria-expanded','false');logo.focus();});
-  dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();}});
-  // Let existing actions open their own dialogs or menus, then dismiss settings.
-  utilities.addEventListener('click',e=>{const button=e.target.closest('button');if(button&&button.id!=='compactToggleButton')dialog.close();});
-  toggle.addEventListener('change',()=>{try{localStorage.setItem(KEY,String(toggle.checked));feedback.textContent='';apply();dialog.close();}catch{toggle.checked=enabled();feedback.textContent='Could not save the layout preference. Please try again.';}});
-  window.addEventListener('storage',e=>{if(e.key===KEY)apply();});apply();
+  close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>{sessionStorage.setItem(OPEN,'false');logo.setAttribute('aria-expanded','false');logo.focus();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.open&&!document.querySelector('dialog[open]:not(#appSettingsMenu),.modal:not(.hidden)')){e.preventDefault();dialog.close();}});
+  toggle.addEventListener('change',()=>{try{localStorage.setItem(KEY,String(toggle.checked));feedback.textContent='';apply();}catch{toggle.checked=enabled();feedback.textContent='Could not save the layout preference. Please try again.';}});
+  window.addEventListener('storage',e=>{if(e.key===KEY)apply();});apply();if(sessionStorage.getItem(OPEN)==='true')openSettings();
 });

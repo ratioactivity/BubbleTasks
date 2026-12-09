@@ -49,3 +49,10 @@ body > .bookmarks-settings { right:76px; bottom:12px; }
  .sidebar-navigation .page-navigation-row button { min-height:34px; font-size:.85rem; padding:6px 5px; }
  .sidebar-navigation-extras { margin-top:8px; padding-top:7px; }
 }
+
+/* Sync status stays available outside settings and regardless of compact mode. */
+.compact-sync-warning:not([hidden]) { display:inline-flex !important; align-items:center; border:1px solid #c5a77c; background:#fff0ce; color:#77512c; font-size:.9rem; padding:7px 12px; border-radius:12px; }
+.app-settings-menu[open] { z-index:1000; }
+.modal:not(.hidden) { z-index:1100; }
+.sidebar-navigation [data-group=planner] [data-page=day] { grid-column:auto; }
+.sidebar-navigation [data-group=planner] .page-navigation-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
