@@ -43,3 +43,9 @@
 .notes-view { align-self: start; }
 .notes-grid { grid-auto-rows: 1px; grid-auto-flow: row dense; gap: 0 14px; }
 .notes-empty { margin: 0; }
+
+
+.notes-view .notes-access-heading { padding:0; margin:0; border:0; border-radius:6px; background:transparent; color:inherit; font:inherit; text-shadow:inherit; letter-spacing:inherit; cursor:pointer; }
+.notes-access-heading:focus-visible { outline:2px solid #9378af; outline-offset:5px; }
+.notes-dialog .notes-restriction { display:flex; align-items:center; gap:8px; font-size:.85rem; color:#8a7799; }.notes-restriction input[type=checkbox] { width:18px; height:18px; margin:0; }
+.notes-access-dialog { width:min(360px,calc(100vw - 24px)); }
