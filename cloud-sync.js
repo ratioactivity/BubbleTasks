@@ -10,7 +10,17 @@
   const FIELDS = ['tasks', 'archived', 'bored', 'completions', 'agenda', 'storyDetails', 'calendarEvents', 'googleEventCategories', 'quickLinks', 'weeklyGoals', 'weeklyPlans', 'detailsInventory', 'calculators', 'notes', 'googleEventImports', 'dailyTracker', 'bubblemarks', 'dailySchedule', 'detailsChecklists', 'watchlist', 'personalFeatures', 'calendarEventExtras', 'customCategoryLabel'];
   const rawSet = Storage.prototype.setItem;
   const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
-  const write = (key, value) => rawSet.call(localStorage, key, JSON.stringify(value));
+  const RECOVERY='bubbletasks_recovery_v1';
+  const quotaError=e=>e?.name==='QuotaExceededError'||e?.name==='NS_ERROR_DOM_QUOTA_REACHED'||e?.code===22||e?.code===1014;
+  const write = (key, value) => {
+    const json=JSON.stringify(value);
+    try{return rawSet.call(localStorage,key,json);}catch(error){
+      if(key===RECOVERY||!quotaError(error))throw error;
+      // Only expendable recovery history is released. Failed setItem leaves the primary save intact.
+      try{localStorage.removeItem(RECOVERY);}catch{}
+      try{return rawSet.call(localStorage,key,json);}catch(retry){if(quotaError(retry))throw new Error('Browser storage is full. Your saved data has been kept. Download a backup before making more changes or switching browsers.');throw retry;}
+    }
+  };
   const stable = (v) => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
     ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
   const snapshotOf = local => Object.fromEntries(FIELDS.map(k => [k, local[k] ?? (k==='customCategoryLabel'?'':['agenda','storyDetails','googleEventCategories','dailyTracker','bubblemarks','detailsChecklists','watchlist','personalFeatures','calendarEventExtras','calculators','weeklyGoals', 'weeklyPlans','detailsInventory'].includes(k) ? {} : [])]));
@@ -69,12 +79,8 @@
     if(warning){const current=!!session?.user&&ready&&!conflict&&!pendingRemote&&!dirty()&&navigator.onLine&&Date.now()-lastVerified<45000&&message.startsWith('Synced');warning.hidden=current;warning.textContent=!session?.user?'⚠ Local only · not signed in':!navigator.onLine?'⚠ Offline · sync not verified':pendingRemote&&!conflict?'⚠ New online save available':conflict?'⚠ Sync needs attention':dirty()?'⚠ Changes not synced':running?'⚠ Checking sync…':ready&&Date.now()-lastVerified>=45000?'⚠ Sync not verified recently':'⚠ Sync needs attention';warning.title=message;}
 
   };
-  const keepRecovery = (reason, data = read(SAVE)) => {
-    const key = 'bubbletasks_recovery_v1';
-    const backups = read(key) || [];
-    backups.push({savedAt:new Date().toISOString(), reason, data});
-    write(key, backups.slice(-10));
-  };
+  const storeRecovery = backups => window.BubbleTasksRecovery?.store(backups)??false;
+  const keepRecovery = (reason, data = read(SAVE)) => window.BubbleTasksRecovery?.add(reason,data)??false;
   const downloadLocal = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(read(SAVE), null, 2)], {type:'application/json'}));
@@ -236,6 +242,7 @@
     finally { running=false;paint(); }
   }
   window.addEventListener('DOMContentLoaded', async () => {
+    try{if(localStorage.getItem(RECOVERY)!==null)storeRecovery(read(RECOVERY));}catch{}
     ui = document.getElementById('cloudSyncPanel');
     document.getElementById('compactSyncWarning')?.addEventListener('click',()=>{if(document.documentElement.classList.contains('bubbletasks-compact')&&!ui.closest('dialog[open]'))document.getElementById('compactToggleButton').click();ui.scrollIntoView({behavior:'smooth',block:'center'});const status=ui.querySelector('[data-sync-status]');status.tabIndex=-1;status.focus({preventScroll:true});});
     authDialog = document.getElementById('cloudAuthDialog');
