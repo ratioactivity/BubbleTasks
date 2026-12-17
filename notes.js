@@ -57,15 +57,65 @@
     const actions=node('div','notes-editor-actions'), remove=button('Delete note',()=>{
       if(editing && confirm('Delete this note?')) {
         const before=notes;notes=notes.filter(n=>n.id!==editing);
-        if(persist(before)){dialog.close();render();add.focus();}
+        if(persist(before)){clearTimeout(saveTimer);const draft=drafts(editorScope).find(n=>n.id===editing);if(draft)forgetDraft(editorScope,draft);dialog.close();render();add.focus();}
       }
     },'notes-delete');
-    const cancel=button('Cancel',()=>closeEditor()), save=node('button','notes-primary','Save note');save.type='submit';
-    actions.append(remove,cancel,save);form.append(editorHeading,field('Title',title),field('Note',body),restriction,tagLabel,tags,tagWrap,completion,help,feedback,actions);
+    const cancel=button('Close',()=>closeEditor()), save=node('button','notes-primary','Save note');save.type='submit';
+    const saveStatus=node('small');saveStatus.setAttribute('role','status');
+    actions.append(remove,cancel,save);form.append(editorHeading,field('Title',title),field('Note',body),restriction,tagLabel,tags,tagWrap,completion,help,saveStatus,feedback,actions);
     dialog.append(form);document.body.append(dialog);
     let showing=sessionStorage.getItem(VIEW)==='true', editing=null, draftTags=[], initial='', opener=null, suggestion='';
-    let unlocked=false,accessEpoch=0;
-    const available=()=>notes.filter(n=>unlocked||!n.restricted);
+    let unlocked=false,accessEpoch=0,saveTimer=null,editorScope=null;
+    const scope=()=>{try{const w=JSON.parse(localStorage.getItem('bubbletasks_workspace_v1'));return w?.mode==='account'?'account:'+w.id:'guest';}catch{return 'guest';}};
+    const journalKey=owner=>'bubbletasks_note_drafts_v1:'+owner;
+    const pending=new Map();
+    function drafts(owner){
+      if(!pending.has(owner)){
+        const recovered=[],prefix=journalKey(owner)+':';
+        for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key?.startsWith(prefix)){try{recovered.push(JSON.parse(localStorage.getItem(key)));}catch{}}}
+        pending.set(owner,normalize(recovered));
+      }
+      return pending.get(owner);
+    }
+    function writeDrafts(owner){try{drafts(owner).forEach(note=>localStorage.setItem(journalKey(owner)+':'+note.id,JSON.stringify(note)));return true;}catch{return false;}}
+    function forgetDraft(owner,note){
+      pending.set(owner,drafts(owner).filter(n=>n.id!==note.id));
+      try{const key=journalKey(owner)+':'+note.id,saved=JSON.parse(localStorage.getItem(key));if(!saved||saved.updatedAt<=note.updatedAt)localStorage.removeItem(key);}catch{}
+    }
+    function recoverDrafts(){
+      const owner=scope(),saved=drafts(owner);if(!saved.length)return;
+      const before=notes;notes=[...notes];
+      saved.forEach(draft=>{const index=notes.findIndex(n=>n.id===draft.id);if(index<0)notes.unshift(draft);else if(notes[index].updatedAt<=draft.updatedAt)notes[index]=draft;else if(notes[index].body!==draft.body||notes[index].title!==draft.title)notes.unshift({...draft,id:crypto.randomUUID()});});
+      if(persist(before))saved.forEach(note=>forgetDraft(owner,note));
+    }
+    function captureDraft(){
+      if(!dialog.open)return true;
+      if(signature()===initial)return writeDrafts(editorScope);
+      const now=new Date().toISOString(),existing=notes.find(n=>n.id===editing);
+      const note={id:editing,title:title.value.trim(),body:body.value,restricted:restricted.checked,tags:unique([...draftTags,...tagParts(tagInput.value)]),createdAt:existing?.createdAt||now,updatedAt:now};
+      const saved=drafts(editorScope);pending.set(editorScope,[note,...saved.filter(n=>n.id!==editing)]);
+      let durable=writeDrafts(editorScope);
+      if(!durable){window.BubbleTasksRecovery?.release();durable=writeDrafts(editorScope);}
+      return durable;
+    }
+    function flushNote(){
+      clearTimeout(saveTimer);
+      if(!dialog.open||signature()===initial&&!drafts(editorScope).some(n=>n.id===editing))return true;
+      const durable=captureDraft(),owner=editorScope;
+      if(owner!==scope())return durable;
+      const draft=drafts(owner).find(n=>n.id===editing);if(!draft)return true;
+      const before=notes;notes=notes.some(n=>n.id===editing)?notes.map(n=>n.id===editing?draft:n):[draft,...notes];
+      if(persist(before)){
+        forgetDraft(owner,draft);
+        initial=signature();feedback.textContent='';saveStatus.textContent='Saved on this device';render();return true;
+      }
+      saveStatus.textContent=durable?'Draft saved on this device':'Not saved—keep this page open';return durable;
+    }
+    function queueSave(){if(!dialog.open)return;captureDraft();saveStatus.textContent='Saving…';clearTimeout(saveTimer);saveTimer=setTimeout(flushNote,400);}
+    form.addEventListener('input',queueSave);
+    form.addEventListener('change',queueSave);
+    window.addEventListener('beforeunload',event=>{if(!flushNote()||[...pending.keys()].some(owner=>drafts(owner).length&&!writeDrafts(owner))){event.preventDefault();event.returnValue='';}});
+    const available=()=>{const saved=drafts(scope());return [...saved,...notes.filter(n=>!saved.some(d=>d.id===n.id))].filter(n=>unlocked||!n.restricted);};
     const signature=()=>JSON.stringify([title.value,body.value,draftTags,tagInput.value,restricted.checked]);
     const catalogue=()=>{
       const map=new Map();
@@ -75,7 +125,7 @@
       return [...map.values()].sort((a,b)=>b.count-a.count||b.used.localeCompare(a.used)||a.tag.localeCompare(b.tag));
     };
     const gate=node('dialog','notes-dialog notes-access-dialog');gate.setAttribute('aria-label','Unlock notes');const gateForm=node('form'),password=node('input'),gateError=node('p','notes-error'),gateTitle=node('h2','','Unlock notes');password.type='password';password.autocomplete='off';password.required=true;password.setAttribute('aria-label','Password');gateError.setAttribute('role','alert');const gateActions=node('div','notes-editor-actions'),unlock=node('button','notes-primary','Unlock');unlock.type='submit';gateActions.append(button('Cancel',()=>gate.close()),unlock);gateForm.append(gateTitle,field('Password',password),gateError,gateActions);gate.append(gateForm);document.body.append(gate);
-    function lockNotes(){accessEpoch++;unlocked=false;accessButton.setAttribute('aria-label','Unlock notes');accessButton.setAttribute('aria-pressed','false');if(gate.open)gate.close();if(dialog.open)dialog.close();title.value='';body.value='';restricted.checked=false;draftTags=[];tagInput.value='';tags.replaceChildren();ghost.replaceChildren();completion.hidden=true;completion.textContent='';editing=null;render();window.dispatchEvent(new Event('bubbletasks-notes-changed'));}
+    function lockNotes(){flushNote();accessEpoch++;unlocked=false;accessButton.setAttribute('aria-label','Unlock notes');accessButton.setAttribute('aria-pressed','false');if(gate.open)gate.close();if(dialog.open)dialog.close();title.value='';body.value='';restricted.checked=false;draftTags=[];tagInput.value='';tags.replaceChildren();ghost.replaceChildren();completion.hidden=true;completion.textContent='';editing=null;render();window.dispatchEvent(new Event('bubbletasks-notes-changed'));}
     function toggleAccess(){if(unlocked){lockNotes();return;}if(!gate.open){gateError.textContent='';password.value='';gate.showModal();password.focus();}}
     gate.addEventListener('close',()=>{accessEpoch++;password.value='';gateError.textContent='';accessButton.focus({preventScroll:true});});
     gateForm.addEventListener('submit',async e=>{e.preventDefault();const epoch=++accessEpoch,value=password.value;password.value='';unlock.disabled=true;try{const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),n=>n.toString(16).padStart(2,'0')).join('');if(epoch!==accessEpoch||!gate.open)return;if(hash==='2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b'){unlocked=true;accessButton.setAttribute('aria-label','Hide unlocked notes');accessButton.setAttribute('aria-pressed','true');gate.close();render();}else{gateError.textContent='That password doesn’t match.';password.focus();}}catch{gateError.textContent='Could not unlock notes. Please try again.';}finally{unlock.disabled=false;}});
@@ -140,13 +190,13 @@
     function redrawTags() {
       tags.replaceChildren();
       draftTags.forEach(tag=>{
-        const chip=button('#'+tag+' ×',()=>{draftTags=draftTags.filter(t=>tagKey(t)!==tagKey(tag));redrawTags();updateSuggestion();tagInput.focus();},'notes-tag');
+        const chip=button('#'+tag+' ×',()=>{draftTags=draftTags.filter(t=>tagKey(t)!==tagKey(tag));redrawTags();updateSuggestion();queueSave();tagInput.focus();},'notes-tag');
         chip.setAttribute('aria-label','Remove hashtag '+tag);tags.append(chip);
       });
     }
     function addTags(text) {
       const known=catalogue();draftTags=unique([...draftTags,...tagParts(text).map(tag=>known.find(t=>tagKey(t.tag)===tagKey(tag))?.tag||tag)]);
-      tagInput.value='';redrawTags();updateSuggestion();
+      tagInput.value='';redrawTags();updateSuggestion();queueSave();
     }
     function updateSuggestion() {
       const text=tagInput.value, prefix=text.replace(/^#/,'');
@@ -159,13 +209,14 @@
     }
     function acceptSuggestion() {if(suggestion)addTags(suggestion);tagInput.focus();}
     function openEditor(note) {
-      if(note?.restricted&&!unlocked)return;restricted.checked=note?.restricted===true;editing=note?.id||null;opener=document.activeElement;draftTags=[...(note?.tags||[])];
+      if(note)note=drafts(scope()).find(n=>n.id===note.id)||note;
+      if(note?.restricted&&!unlocked)return;restricted.checked=note?note.restricted===true:unlocked;editing=note?.id||crypto.randomUUID();editorScope=scope();opener=document.activeElement;draftTags=[...(note?.tags||[])];
       title.value=note?.title||'';body.value=note?.body||'';tagInput.value='';feedback.textContent='';
       editorHeading.textContent=note?'Edit note':'New note';remove.hidden=!note;redrawTags();updateSuggestion();
-      initial=signature();dialog.showModal();title.focus();
+      saveStatus.textContent='Changes save automatically';initial=signature();dialog.showModal();title.focus();
     }
     window.BubbleTasksNotes={list:()=>notes.filter(n=>!n.restricted).map(n=>({...n,tags:[...n.tags]})),editNote(id){const note=notes.find(n=>n.id===id);if(note&&(!note.restricted||unlocked))openEditor(note);},toggleAccess};
-    function closeEditor() {if(signature()===initial||confirm('Discard your unsaved note changes?'))dialog.close();}
+    function closeEditor() {if(flushNote())dialog.close();}
     dialog.addEventListener('cancel',event=>{event.preventDefault();closeEditor();});
     dialog.addEventListener('close',()=>{if(opener?.isConnected)opener.focus();});
     tagInput.addEventListener('input',updateSuggestion);
@@ -186,14 +237,11 @@
       event.preventDefault();feedback.textContent='';
       if(!title.value.trim()&&!body.value.trim()){feedback.textContent='Give your note a title or some text.';title.focus();return;}
       if(tagInput.value.trim())addTags(tagInput.value);
-      const now=new Date().toISOString(), existing=notes.find(n=>n.id===editing), before=notes;
-      const note={id:editing||crypto.randomUUID(),title:title.value.trim(),body:body.value,restricted:restricted.checked,tags:[...draftTags],createdAt:existing?.createdAt||now,updatedAt:now};
-      notes=editing?notes.map(n=>n.id===editing?note:n):[note,...notes];
-      if(persist(before)){dialog.close();render();}
+      if(flushNote()){dialog.close();render();}
     });
     search.addEventListener('input',render);
-    window.addEventListener('bubbletasks-notes-restored',render);
-    applyView();render();
+    window.addEventListener('bubbletasks-notes-restored',()=>{recoverDrafts();render();});
+    recoverDrafts();applyView();render();
   });
 })();
 
