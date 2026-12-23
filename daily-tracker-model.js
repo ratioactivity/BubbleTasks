@@ -13,10 +13,13 @@
   const sleepHours=day=>{const a=day.sleep?.bed,b=day.sleep?.wake;if(!localTime(a)||!localTime(b))return null;const hours=((day.sleep.bedAt&&day.sleep.wakeAt)?(new Date(day.sleep.wakeAt)-new Date(day.sleep.bedAt)):(new Date(b)-new Date(a)))/3600000;return hours>=0&&hours<=48?hours:null;};
   const moodColor=day=>{const avg=mean(day.mood);return avg===null?'#eee8f7':COLORS[Math.max(0,Math.min(9,Math.round(avg)-1))];};
   const moodBand=day=>{const m=mean(day.mood);return m===null?null:m<2.5?'Purple':m<4.5?'Blue':m<6.5?'Mint':m<7.5?'Yellow':m<9.5?'Peach':'Pink';};
-  function emptyDay(){return {revision:'',updatedAt:'',timezone:'',work:{minutes:null,input:'',overnight:false},sleep:{bed:'',wake:'',bedAt:'',wakeAt:''},music:{title:'',artists:[],genres:null},mood:[],pain:[],symptoms:[],cycle:{menstruating:null,flow:'',note:''},reproduction:[],activities:[],focus:[],watching:[],meals:[],learned:[],notes:''};}
+  const ACCURACY='Log accuracy: Incomplete / approximate. This day may be missing details or contain estimates.';
+  const stripAccuracy=value=>text(value,10000).split('\n').filter(line=>line!==ACCURACY).join('\n').replace(/^\n+/, '');
+  const accuracyNotes=(value,approximate)=>{const body=stripAccuracy(value);return approximate?ACCURACY+'\n\n'+body:body;};
+  function emptyDay(){return {revision:'',updatedAt:'',timezone:'',approximate:false,copiedFrom:'',work:{minutes:null,input:'',overnight:false},sleep:{bed:'',wake:'',bedAt:'',wakeAt:''},music:{title:'',artists:[],genres:null},mood:[],pain:[],symptoms:[],cycle:{menstruating:null,flow:'',note:''},reproduction:[],activities:[],focus:[],watching:[],meals:[],learned:[],notes:''};}
   function day(value){
     const v=value&&typeof value==='object'?value:{}, d=emptyDay();
-    d.revision=text(v.revision,100);d.updatedAt=iso(v.updatedAt);d.timezone=text(v.timezone,100);
+    d.revision=text(v.revision,100);d.updatedAt=iso(v.updatedAt);d.timezone=text(v.timezone,100);d.approximate=typeof v.approximate==='boolean'?v.approximate:text(v.notes,10000).split('\n').includes(ACCURACY);d.copiedFrom=validDate(v.copiedFrom)?v.copiedFrom:'';
     d.sleep={bed:localTime(v.sleep?.bed)?v.sleep.bed:'',wake:localTime(v.sleep?.wake)?v.sleep.wake:'',bedAt:iso(v.sleep?.bedAt),wakeAt:iso(v.sleep?.wakeAt)};
     d.work={minutes:Number.isInteger(v.work?.minutes)&&v.work.minutes>=0&&v.work.minutes<=1440?v.work.minutes:null,input:text(v.work?.input,100),overnight:v.work?.overnight===true};
     d.music={title:text(v.music?.title,200),artists:tags(v.music?.artists),genres:v.music?.genres===null||v.music?.genres===undefined?null:tags(v.music.genres)};
@@ -71,6 +74,8 @@
   function summary(date,d,t,formatTime){
     const time=formatTime||((s)=>s), readingTime=e=>e.timeMode==='allDay'?'All day':e.timeMode==='sporadic'?'Sporadic':time(e.time), lines=[d.music.title||date,'Date: '+date];
     const add=(label,value)=>{if(value!==null&&value!==undefined&&value!=='')lines.push(label+': '+value);};
+    if(d.approximate)add('Log accuracy','Incomplete / approximate · details may be missing or estimated');
+    if(d.copiedFrom)add('Copied from',d.copiedFrom);
     add('Artist(s)',d.music.artists.join(', '));add('Song genres',genres(d,t).join(', '));
     add('Bed time',d.sleep.bed);add('Wake time',d.sleep.wake);const hours=sleepHours(d);add('Hours slept',hours===null?null:Math.round(hours*100)/100);
     add('Average mood',mean(d.mood)?.toFixed(1));add('Average pain',mean(d.pain)?.toFixed(1));add('Peak pain',d.pain.length?Math.max(...d.pain.map(e=>e.rating)):null);
@@ -92,7 +97,7 @@
     for(const e of d.learned)add('Learned',time(e.time)+' · '+e.text);
     add('Notes',d.notes);return lines.join('\n\n');
   }
-  const api={AREAS,COLORS,text,tags,dateKey,validDate,localTime,iso,rating,mean,sleepHours,moodColor,moodBand,emptyDay,day,normalize,inventory,inventoryKey,inventoryIntervals,songArtists,mergeArtistLibrary,genres,summary};
+  const api={ACCURACY,stripAccuracy,accuracyNotes,AREAS,COLORS,text,tags,dateKey,validDate,localTime,iso,rating,mean,sleepHours,moodColor,moodBand,emptyDay,day,normalize,inventory,inventoryKey,inventoryIntervals,songArtists,mergeArtistLibrary,genres,summary};
   globalThis.BubbleTasksDailyModel=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })();

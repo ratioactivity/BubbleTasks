@@ -56,6 +56,7 @@
     function save(change,form){
       const before=tracker;tracker=M.normalize(tracker);
       const d=tracker.days[selected]||M.emptyDay();change(d,tracker);
+      const accuracyNotes=M.accuracyNotes(d.notes,d.approximate);if(accuracyNotes.length>10000){tracker=before;message('There is not enough room in Anything Else for the accuracy label. Shorten that note slightly and try again.');return false;}d.notes=accuracyNotes;
       d.timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;d.revision=identifier();d.updatedAt=new Date().toISOString();tracker.days[selected]=M.day(d);
       try{localStorage.setItem(SAVE,JSON.stringify({...read(),dailyTracker:tracker}));}
       catch{tracker=before;message('Could not save. Free some browser storage and try again.');return false;}
@@ -260,12 +261,12 @@
       const date=selected,user=window.BubbleTasksCloud?.getUserId();
       window.BubbleTasksCompanion.openCatchUp({date,tracker:M.normalize(tracker),getDay:()=>M.day(tracker.days[date]),
         commit:day=>{if(selected!==date||user!==window.BubbleTasksCloud?.getUserId())return false;const ok=save(d=>Object.assign(d,day));if(ok)render();return ok;},
-        savePreset:preset=>save((d,t)=>{if((t.catchUpPresets||[]).length>=50)throw Error('Keep up to 50 presets. Remove one before adding another.');t.catchUpPresets=[...(t.catchUpPresets||[]),preset];}),
-        removePreset:id=>save((d,t)=>{t.catchUpPresets=(t.catchUpPresets||[]).filter(p=>p.id!==id);})});
+      });
     }
     function navigate(date){if(!M.validDate(date)||!confirmLeave())return;selected=date;dirtyForms.clear();sessionStorage.setItem(DATE,date);render();window.dispatchEvent(new Event('bubbletasks-daily-view-changed'));}
     function summaryContent(d){
       const body=el('div','day-summary-body'),intro=el('header','day-summary-intro');
+      if(d.approximate)body.append(el('p','day-catchup-label','Incomplete / approximate log · some details may be missing or estimated.'));
       if(d.notes.includes('Catch-up ('))body.append(el('p','day-catchup-label','This log includes retrospective or estimated additions. Their sources are listed in Anything Else below.'));
       intro.append(el('h3','',d.music.title||'Daily Overview'),el('p','',new Date(selected+'T12:00:00').toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})));body.append(intro);
       const stats=el('div','day-summary-stats');
@@ -300,7 +301,9 @@
       const heading=el('div');heading.append(el('h2','',d.music.title||'Today’s Daybook'),el('p','',new Date(selected+'T12:00:00').toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})));
       const nav=el('div','day-actions'),pick=input('date',selected,'Choose log date');pick.addEventListener('change',()=>navigate(pick.value));
       const move=n=>{const date=new Date(selected+'T12:00:00');date.setDate(date.getDate()+n);navigate(M.dateKey(date));};
-      nav.append(btn('Catch up',catchUp),btn('‹',()=>move(-1)),btn('Today',()=>navigate(M.dateKey(new Date()))),btn('›',()=>move(1)),pick);top.append(heading,nav);view.append(top,feedback);
+      nav.append(btn('Copy from another day',catchUp),btn('‹',()=>move(-1)),btn('Today',()=>navigate(M.dateKey(new Date()))),btn('›',()=>move(1)),pick);top.append(heading,nav);view.append(top,feedback);
+      const accuracy=input('checkbox','','Incomplete / approximate day');accuracy.checked=d.approximate;accuracy.addEventListener('change',()=>{if(dirtyForms.size){accuracy.checked=d.approximate;message('Save the open widget changes before changing the day’s accuracy status.');return;}if(save(day=>day.approximate=accuracy.checked))render();else accuracy.checked=d.approximate;});
+      const quality=el('div','day-accuracy');quality.append(field('Incomplete / approximate day',accuracy),el('small','day-help','Check this if details are missing or may not be fully accurate. This status is included in Notion.'+(d.copiedFrom?' Copied from '+d.copiedFrom+'.':'')));view.append(quality);
       const behind=window.BubbleTasksTrackerCompletion.recent(tracker.days,new Date());
       if(behind.length){const notice=el('aside','day-catchup');notice.setAttribute('aria-label','Tracker catch-up');notice.append(el('span','','Under 50% filled out: '));for(const item of behind){const dateLabel=new Date(item.date+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric'}),link=btn(dateLabel,()=>navigate(item.date));link.title=Math.round(item.fraction*100)+'% · '+item.filled+' of '+item.total+' sections';link.setAttribute('aria-label','Fill out '+dateLabel);notice.append(link);}notice.append(el('small','','Past 7 days · 12 sections, excluding Inventory and scheduled tasks.'));view.append(notice);}
 
