@@ -51,7 +51,7 @@
   function normalize(v){
     if(v!==undefined&&(!v||typeof v!=='object'||Array.isArray(v)))throw Error('Invalid daily tracker data');
     if(v?.version!==undefined&&v.version!==1)throw Error('This daily tracker version needs a newer BubbleTasks app.');
-    const result={version:1,days:{},symptoms:[],artists:[],inventory:inventory(v?.inventory),quickActivities:Array.isArray(v?.quickActivities)?tags(v.quickActivities):null};
+    const result={version:1,days:{},symptoms:[],artists:[],inventory:inventory(v?.inventory),quickActivities:Array.isArray(v?.quickActivities)?tags(v.quickActivities):null,catchUpPresets:(Array.isArray(v?.catchUpPresets)?v.catchUpPresets:[]).slice(0,50).filter(p=>p&&text(p.id,100)&&text(p.name,80).trim()).map(p=>({id:text(p.id,100),name:text(p.name,80).trim(),values:Object.fromEntries(['music','sleep','mood','pain','activities','watching','focus','meals','learned'].filter(f=>Object.hasOwn(p.values||{},f)).map(f=>[f,day(p.values)[f]]))}))};
     for(const [key,value] of Object.entries(v?.days||{})){if(validDate(key))result.days[key]=day(value);}
     result.symptoms=(Array.isArray(v?.symptoms)?v.symptoms:[]).slice(0,2000).filter(s=>s&&text(s.name,100)).map(s=>({name:text(s.name,100),area:AREAS.includes(s.area)?s.area:'Misc.'}));
     result.artists=(Array.isArray(v?.artists)?v.artists:[]).slice(0,2000).filter(a=>a&&text(a.name,100)).map(a=>({name:text(a.name,100),genres:tags(a.genres),genresUpdatedAt:iso(a.genresUpdatedAt)}));

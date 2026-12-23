@@ -322,22 +322,12 @@ window.addEventListener('DOMContentLoaded', () => {
   };
 
   const renderFeed = () => {
-    const date = new Date();
-    const now = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-    const in3 = now + 3 * 24 * 60 * 60 * 1000;
-    const overdue = state.tasks.filter((t) => t.dueDate && parseLocalDate(t.dueDate).getTime() < now);
-    const soon = state.tasks.filter((t) => t.dueDate && parseLocalDate(t.dueDate).getTime() >= now && parseLocalDate(t.dueDate).getTime() <= in3);
-    const stale = state.tasks.filter((t) => t.dueDate && now - new Date(t.createdAt).getTime() > 30 * 24 * 60 * 60 * 1000 && t.status !== 'Complete');
-
-    const list = (arr) => arr.map((t) => `<li>${escapeHtml(t.title)}</li>`).join('') || '<li>None</li>';
-    elements.feedCard.innerHTML = `
-      <h2>Feed</h2>
-      <h4>Overdue</h4><ul>${list(overdue)}</ul>
-      <h4>Due in 3 days</h4><ul>${list(soon)}</ul>
-      <h4>Stale for 1 month</h4><ul>${list(stale)}</ul>
-    `;
+    let saved={};try{saved=JSON.parse(localStorage.getItem(STORAGE_KEY))||{};}catch{}
+    window.BubbleTasksCompanion.renderFeed(elements.feedCard,{...saved,tasks:state.tasks,archived:state.archived,completions:state.completions},personalMode());
   };
 
+  window.addEventListener('bubbletasks-tracker-saved',renderFeed);
+  window.addEventListener('bubbletasks-account-changed',renderFeed);
   const renderCompletion = () => {
     const now = new Date();
     const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -649,6 +639,7 @@ window.addEventListener('DOMContentLoaded', () => {
         dueDate: task.dueDate || task.due || null,
         priority: Number.isFinite(task.priority) ? task.priority : null,
         createdAt: task.createdAt || nowISO(),
+        completedAt: typeof task.completedAt==='string'&&Number.isFinite(Date.parse(task.completedAt))?task.completedAt:null,
       }));
       state.archived = safeArchived.map((task) => ({
         id: task.id || crypto.randomUUID(),
@@ -660,6 +651,7 @@ window.addEventListener('DOMContentLoaded', () => {
         dueDate: task.dueDate || task.due || null,
         priority: Number.isFinite(task.priority) ? task.priority : null,
         createdAt: task.createdAt || nowISO(),
+        completedAt: typeof task.completedAt==='string'&&Number.isFinite(Date.parse(task.completedAt))?task.completedAt:null,
       }));
       state.bored = safeBored.map((item) => ({
         id: item.id || crypto.randomUUID(),
@@ -803,6 +795,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     if (action === 'complete') {
       task.status = 'Complete';
+      task.completedAt = nowISO();
       state.archived.unshift(task);
       state.tasks = state.tasks.filter((t) => t.id !== id);
       state.completions.push(nowISO());

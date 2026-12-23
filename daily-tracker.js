@@ -59,7 +59,7 @@
       d.timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;d.revision=identifier();d.updatedAt=new Date().toISOString();tracker.days[selected]=M.day(d);
       try{localStorage.setItem(SAVE,JSON.stringify({...read(),dailyTracker:tracker}));}
       catch{tracker=before;message('Could not save. Free some browser storage and try again.');return false;}
-      if(form)dirtyForms.delete(form);message('Saved on this device');refreshMusicDetails();return true;
+      if(form)dirtyForms.delete(form);message('Saved on this device');refreshMusicDetails();window.dispatchEvent(new Event('bubbletasks-tracker-saved'));return true;
     }
     function widget(title,subtitle){
       const box=el('section','day-widget');box.append(el('h3','',title));if(subtitle)box.append(el('p','day-help',subtitle));return box;
@@ -253,10 +253,20 @@
         return {submit:()=>{if(tag.value.value.trim())values=M.tags([...values,tag.value.value]);return save((d,t)=>{const a=t.artists.find(a=>a.name.toLowerCase()===name.toLowerCase());if(a){a.genres=values;a.genresUpdatedAt=new Date().toISOString();}else t.artists.push({name,genres:values,genresUpdatedAt:new Date().toISOString()});for(const [key,oldDay] of Object.entries(t.days)){if(key!==selected&&oldDay.music.genres===null&&oldDay.music.artists.some(v=>v.toLowerCase()===name.toLowerCase())){oldDay.revision=identifier();oldDay.updatedAt=new Date().toISOString();}}});}};
       });
     }
-    window.BubbleTasksDaily={getGoogleRange(){if(!showing||window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())return null;const C=window.BubbleTasksCalculatorModel,start=C.sunday(selected),end=new Date(start+'T00:00:00');end.setDate(end.getDate()+7);return {start:new Date(start+'T00:00:00').toISOString(),end:end.toISOString(),key:'tracker-work:'+start};},openDate(date){if(!M.validDate(date)||(window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())||(window.BubbleTasksWorkspace&&!window.BubbleTasksWorkspace.canOpen('daily'))||!confirmLeave())return false;if(!showing)document.querySelector('[data-page=daily]')?.click();if(!showing)return false;navigate(date);return true;}};
+    window.BubbleTasksDaily={openCatchUp:catchUp,getGoogleRange(){if(!showing||window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())return null;const C=window.BubbleTasksCalculatorModel,start=C.sunday(selected),end=new Date(start+'T00:00:00');end.setDate(end.getDate()+7);return {start:new Date(start+'T00:00:00').toISOString(),end:end.toISOString(),key:'tracker-work:'+start};},openDate(date){if(!M.validDate(date)||(window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())||(window.BubbleTasksWorkspace&&!window.BubbleTasksWorkspace.canOpen('daily'))||!confirmLeave())return false;if(!showing)document.querySelector('[data-page=daily]')?.click();if(!showing)return false;navigate(date);return true;}};
+    function catchUp(){
+      if(window.BubbleTasksPersonal&&!window.BubbleTasksPersonal.isEnabled())return;
+      if(dirtyForms.size){message('Save the open widget changes before catching up.');return;}
+      const date=selected,user=window.BubbleTasksCloud?.getUserId();
+      window.BubbleTasksCompanion.openCatchUp({date,tracker:M.normalize(tracker),getDay:()=>M.day(tracker.days[date]),
+        commit:day=>{if(selected!==date||user!==window.BubbleTasksCloud?.getUserId())return false;const ok=save(d=>Object.assign(d,day));if(ok)render();return ok;},
+        savePreset:preset=>save((d,t)=>{if((t.catchUpPresets||[]).length>=50)throw Error('Keep up to 50 presets. Remove one before adding another.');t.catchUpPresets=[...(t.catchUpPresets||[]),preset];}),
+        removePreset:id=>save((d,t)=>{t.catchUpPresets=(t.catchUpPresets||[]).filter(p=>p.id!==id);})});
+    }
     function navigate(date){if(!M.validDate(date)||!confirmLeave())return;selected=date;dirtyForms.clear();sessionStorage.setItem(DATE,date);render();window.dispatchEvent(new Event('bubbletasks-daily-view-changed'));}
     function summaryContent(d){
       const body=el('div','day-summary-body'),intro=el('header','day-summary-intro');
+      if(d.notes.includes('Catch-up ('))body.append(el('p','day-catchup-label','This log includes retrospective or estimated additions. Their sources are listed in Anything Else below.'));
       intro.append(el('h3','',d.music.title||'Daily Overview'),el('p','',new Date(selected+'T12:00:00').toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})));body.append(intro);
       const stats=el('div','day-summary-stats');
       for(const [label,value] of [['Sleep',M.sleepHours(d)===null?null:M.sleepHours(d).toFixed(1)+' hours'],['Average Mood',M.mean(d.mood)===null?null:M.mean(d.mood).toFixed(1)+' / 10'],['Average Pain',M.mean(d.pain)===null?null:M.mean(d.pain).toFixed(1)+' / 10'],['Peak Pain',d.pain.length?Math.max(...d.pain.map(e=>e.rating))+' / 10':null]]){
@@ -290,7 +300,7 @@
       const heading=el('div');heading.append(el('h2','',d.music.title||'Today’s Daybook'),el('p','',new Date(selected+'T12:00:00').toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})));
       const nav=el('div','day-actions'),pick=input('date',selected,'Choose log date');pick.addEventListener('change',()=>navigate(pick.value));
       const move=n=>{const date=new Date(selected+'T12:00:00');date.setDate(date.getDate()+n);navigate(M.dateKey(date));};
-      nav.append(btn('‹',()=>move(-1)),btn('Today',()=>navigate(M.dateKey(new Date()))),btn('›',()=>move(1)),pick);top.append(heading,nav);view.append(top,feedback);
+      nav.append(btn('Catch up',catchUp),btn('‹',()=>move(-1)),btn('Today',()=>navigate(M.dateKey(new Date()))),btn('›',()=>move(1)),pick);top.append(heading,nav);view.append(top,feedback);
       const behind=window.BubbleTasksTrackerCompletion.recent(tracker.days,new Date());
       if(behind.length){const notice=el('aside','day-catchup');notice.setAttribute('aria-label','Tracker catch-up');notice.append(el('span','','Under 50% filled out: '));for(const item of behind){const dateLabel=new Date(item.date+'T12:00:00').toLocaleDateString([],{month:'short',day:'numeric'}),link=btn(dateLabel,()=>navigate(item.date));link.title=Math.round(item.fraction*100)+'% · '+item.filled+' of '+item.total+' sections';link.setAttribute('aria-label','Fill out '+dateLabel);notice.append(link);}notice.append(el('small','','Past 7 days · 12 sections, excluding Inventory and scheduled tasks.'));view.append(notice);}
 
