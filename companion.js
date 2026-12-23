@@ -27,7 +27,7 @@
   function openCatchUp({date,tracker,getDay,commit,savePreset,removePreset}){
     if(!allowed()||!M.validDate(date))return;
     const safeClose=()=>{if(appliedOnce||!Object.values(controls).some(n=>n.value.trim())||confirm('Close without applying this recollection?'))dialog.close();};
-    const openingOwner=owner(),dialog=modal('Catch up · '+date),form=el('form','companion-form'),error=el('p','day-error');error.setAttribute('role','alert');dialog.append(form);
+    const openingOwner=owner(),dialog=modal('Catch up · '+date),form=el('form','companion-form'),error=el('p','day-error');dialog.classList.add('companion-catchup');error.setAttribute('role','alert');dialog.append(form);
     form.append(el('p','day-help','Start with what you remember. Preview each addition before saving. Existing entries stay; blank sections can be filled. Calendar entries and due dates are plans, so confirm they actually happened. Older tasks may not have a recorded completion date.'));
     const source=el('select');source.setAttribute('aria-label','Catch-up source');source.add(new Option('No copying · just recollection and suggestions',''));
     source.add(new Option('Quiet day at home · activities only','builtin-home'));source.add(new Option('Typical workday · activities only','builtin-work'));
@@ -61,7 +61,8 @@
       preview.append(el('p','day-help','Copied fields start unchecked, including sleep, mood, and pain. Symptoms, reproductive details, and Inventory are never copied. Estimates will be labeled in Anything Else and the summary sent to Notion.'));
       reviewSignature=signature();applyButton.disabled=!rows.length;status.textContent='';
     };
-    form.append(button('Preview additions',build),preview,error,status,applyButton);
+    form.append(preview);
+    const footer=el('footer','companion-footer'),actions=el('div','companion-footer-actions');actions.setAttribute('role','group');actions.setAttribute('aria-label','Catch-up actions');applyButton.classList.add('companion-primary');actions.append(button('Preview additions',build),applyButton,button('Close',safeClose));footer.append(error,status,actions);dialog.append(footer);
     form.addEventListener('input',()=>{applyButton.disabled=true;status.textContent='Preview your updated choices before applying.';});
     // Preview checkboxes change selection, not the proposed data.
     preview.addEventListener('input',e=>e.stopPropagation());
@@ -71,7 +72,7 @@
     const presetChecks=[];const today=getDay();for(const f of C.fields){const present=f==='music'?!!today.music.title.trim():f==='sleep'?!!(today.sleep.bed||today.sleep.wake):today[f].length>0;if(!present)continue;const n=input('checkbox','Include '+C.labels[f]);presetChecks.push({field:f,input:n});presetsBox.append(field(C.labels[f],n));}
     presetsBox.append(button('Save preset',()=>{if(!allowed()||owner()!==openingOwner)return;const name=presetName.value.trim(),picked=presetChecks.filter(c=>c.input.checked);if(!name||!picked.length){error.textContent='Name the preset and select at least one section.';return;}const d=getDay(),preset={id:crypto.randomUUID(),name,values:Object.fromEntries(picked.map(c=>[c.field,d[c.field]]))};try{if(savePreset(preset)!==false){saved.push(preset);source.add(new Option('Preset: '+name,'preset:'+preset.id));presetName.value='';error.textContent='';status.textContent='Preset saved to your account.';}}catch(e){error.textContent=e.message;}}));
     for(const p of saved){const row=el('div','companion-actions');row.append(el('span','',p.name),button('Remove preset',()=>{if(owner()!==openingOwner||!allowed())return;if(removePreset(p.id)!==false){row.remove();const option=[...source.options].find(o=>o.value==='preset:'+p.id);option?.remove();applyButton.disabled=true;}}));presetsBox.append(row);}
-    form.append(presetsBox,button('Close',safeClose));form.addEventListener('submit',e=>{e.preventDefault();build();});
+    form.append(presetsBox);form.addEventListener('submit',e=>{e.preventDefault();build();});
     dialog.addEventListener('cancel',e=>{if(!appliedOnce&&Object.values(controls).some(n=>n.value.trim())&&!confirm('Close without applying this recollection?'))e.preventDefault();});
     dialog.showModal();source.focus();build();
   }
